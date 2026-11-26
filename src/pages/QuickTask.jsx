@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { format } from 'date-fns';
 import { supabase } from '../lib/supabaseClient';
-import { Search, ChevronDown, Filter, RefreshCw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Search, ChevronDown, Filter, RefreshCw, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pencil, Trash2, X, Loader2 } from "lucide-react";
 import AdminLayout from "../components/layout/AdminLayout";
 import DelegationPage from "./delegation-data";
 
@@ -29,6 +29,22 @@ export default function QuickTask() {
     name: false,
     frequency: false
   });
+  const [editingTask, setEditingTask] = useState(null);
+  const [editForm, setEditForm] = useState({
+    Department: "",
+    GivenBy: "",
+    Name: "",
+    TaskDescription: "",
+    WorkType: "Task",
+    StartDate: "",
+    Frequency: "daily",
+    Reminders: "Yes",
+    Attachment: "No"
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingTask, setDeletingTask] = useState(null);
+  const [deletingInProgress, setDeletingInProgress] = useState(false);
+  const [actionMessage, setActionMessage] = useState(null);
 
   const dropdownRefName = useRef(null);
   const dropdownRefFrequency = useRef(null);
@@ -141,8 +157,9 @@ export default function QuickTask() {
       if (data && data.length > 0) {
         const transformedData = data.map((row, rowIndex) => {
           return {
-            _id: `unique_${rowIndex}_${Math.random().toString(36).substring(2, 15)}`,
+            _id: `unique_${row['Task ID'] ?? rowIndex}_${rowIndex}`,
             _rowIndex: rowIndex + 2,
+            'Task ID': row['Task ID'],
             Department: row['Department'] || "",
             'Given By': row['Give By'] || row['Given By'] || "Admin",
             Name: row['Name'] || "",
@@ -422,6 +439,118 @@ export default function QuickTask() {
     }
   }, [activeTab, fetchChecklistData, fetchDelegationData]);
 
+  const showToastMessage = useCallback((type, text) => {
+    setActionMessage({ type, text });
+    setTimeout(() => {
+      setActionMessage(prev => (prev && prev.text === text ? null : prev));
+    }, 3500);
+  }, []);
+
+  const openEditModal = useCallback((task) => {
+    setEditingTask(task);
+    setEditForm({
+      Department: task.Department || "",
+      GivenBy: task["Given By"] || "",
+      Name: task.Name || "",
+      TaskDescription: task["Task Description"] || "",
+      WorkType: task["Work Type"] || "Task",
+      StartDate: task["Start Date"] || "",
+      Frequency: task.Frequency || "daily",
+      Reminders: task.Reminders || "Yes",
+      Attachment: task.Attachment || "No"
+    });
+  }, []);
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingTask || savingEdit) return;
+    const taskId = editingTask["Task ID"];
+    if (taskId === undefined || taskId === null || taskId === "") {
+      showToastMessage("error", "Cannot update task: missing Task ID.");
+      return;
+    }
+    if (!editForm.TaskDescription.trim()) {
+      showToastMessage("error", "Task Description cannot be empty.");
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const payload = {
+        Department: editForm.Department.trim(),
+        "Give By": editForm.GivenBy.trim(),
+        Name: editForm.Name.trim(),
+        "Task Description": editForm.TaskDescription.trim(),
+        "Work Type": editForm.WorkType || "Task",
+        "Task Start date": editForm.StartDate.trim(),
+        Frequency: editForm.Frequency,
+        "Enable Reminder": editForm.Reminders,
+        "Require Attatchment": editForm.Attachment
+      };
+
+      const { error: updateError } = await supabase
+        .from("Unique")
+        .update(payload)
+        .eq("Task ID", taskId);
+
+      if (updateError) throw updateError;
+
+      setTasks(prev =>
+        prev.map(t =>
+          t["Task ID"] === taskId
+            ? {
+                ...t,
+                Department: payload.Department,
+                "Given By": payload["Give By"],
+                Name: payload.Name,
+                "Task Description": payload["Task Description"],
+                "Work Type": payload["Work Type"],
+                "Start Date": payload["Task Start date"],
+                Frequency: payload.Frequency,
+                Reminders: payload["Enable Reminder"],
+                Attachment: payload["Require Attatchment"]
+              }
+            : t
+        )
+      );
+      setEditingTask(null);
+      showToastMessage("success", "Task updated successfully.");
+    } catch (err) {
+      console.error("Failed to update unique task:", err);
+      showToastMessage("error", err.message || "Failed to update task.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deletingTask || deletingInProgress) return;
+    const taskId = deletingTask["Task ID"];
+    if (taskId === undefined || taskId === null || taskId === "") {
+      showToastMessage("error", "Cannot delete task: missing Task ID.");
+      return;
+    }
+
+    setDeletingInProgress(true);
+    try {
+      const { error: deleteError } = await supabase
+        .from("Unique")
+        .delete()
+        .eq("Task ID", taskId);
+
+      if (deleteError) throw deleteError;
+
+      setTasks(prev => prev.filter(t => t["Task ID"] !== taskId));
+      setDeletingTask(null);
+      showToastMessage("success", "Task deleted successfully.");
+    } catch (err) {
+      console.error("Failed to delete unique task:", err);
+      showToastMessage("error", err.message || "Failed to delete task.");
+    } finally {
+      setDeletingInProgress(false);
+    }
+  };
+
   // Show loading while fetching user data
   if (userLoading) {
     return (
@@ -687,6 +816,7 @@ export default function QuickTask() {
                         { key: "Frequency", label: "Frequency" },
                         { key: "Reminders", label: "Reminders" },
                         { key: "Attachment", label: "Attachment" },
+                        { key: null, label: "Actions" },
                       ].map((column) => (
                         <th
                           key={column.label}
@@ -715,7 +845,7 @@ export default function QuickTask() {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {loading ? (
                       <tr>
-                        <td colSpan={9} className="px-6 py-12 text-center">
+                        <td colSpan={10} className="px-6 py-12 text-center">
                           <div className="flex justify-center">
                             <div className="luxury-loader-card">
                               <div className="luxury-spinner-box">
@@ -785,12 +915,32 @@ export default function QuickTask() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {task.Attachment || "—"}
                           </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(task)}
+                                title="Edit task"
+                                className="p-1.5 rounded-md text-purple-600 hover:bg-purple-50 hover:text-purple-800 transition-colors"
+                              >
+                                <Pencil size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeletingTask(task)}
+                                title="Delete task"
+                                className="p-1.5 rounded-md text-red-600 hover:bg-red-50 hover:text-red-800 transition-colors"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
                         <td
-                          colSpan={9}
+                          colSpan={10}
                           className="px-6 py-4 text-center text-gray-500"
                         >
                           {searchTerm || nameFilter || freqFilter
@@ -901,11 +1051,270 @@ export default function QuickTask() {
               userRole={userRole}
               CONFIG={CONFIG}
               delegationTasks={delegationTasks}
+              setDelegationTasks={setDelegationTasks}
               delegationLoading={delegationLoading}
               loading={delegationLoading}
             />
           )}
         </>
+      )}
+
+      {/* Toast Notification */}
+      {actionMessage && (
+        <div
+          className={`fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg border text-sm font-medium flex items-center gap-2 ${
+            actionMessage.type === "error"
+              ? "bg-red-50 text-red-800 border-red-200"
+              : "bg-green-50 text-green-800 border-green-200"
+          }`}
+        >
+          <span>{actionMessage.text}</span>
+          <button
+            type="button"
+            onClick={() => setActionMessage(null)}
+            className="ml-2 text-current opacity-70 hover:opacity-100"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {/* Edit Unique Task Modal */}
+      {editingTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-purple-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-purple-100 bg-gradient-to-r from-purple-50 to-pink-50">
+              <div>
+                <h3 className="text-lg font-semibold text-purple-800">
+                  Edit Unique Task
+                </h3>
+                <p className="text-xs text-purple-600">
+                  Task ID: {editingTask["Task ID"]}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !savingEdit && setEditingTask(null)}
+                className="p-1 rounded-md text-gray-500 hover:text-gray-700 hover:bg-white/60"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Department
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.Department}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, Department: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Given By
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.GivenBy}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, GivenBy: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Name (Assignee)
+                  </label>
+                  <input
+                    type="text"
+                    value={editForm.Name}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, Name: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Work Type
+                  </label>
+                  <select
+                    value={editForm.WorkType}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, WorkType: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
+                  >
+                    <option value="Task">Task</option>
+                    <option value="Meeting">Meeting</option>
+                    <option value="Report">Report</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Task Description <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={editForm.TaskDescription}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, TaskDescription: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Start Date
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="DD/MM/YYYY"
+                    value={editForm.StartDate}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, StartDate: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Frequency
+                  </label>
+                  <select
+                    value={editForm.Frequency}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, Frequency: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
+                  >
+                    {![
+                      "daily", "weekly", "fortnightly", "monthly", "quarterly",
+                      "half-yearly", "yearly", "end-of-1st-week", "end-of-2nd-week",
+                      "end-of-3rd-week", "end-of-4th-week", "end-of-last-week"
+                    ].includes(editForm.Frequency) && editForm.Frequency && (
+                      <option value={editForm.Frequency}>{editForm.Frequency}</option>
+                    )}
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="fortnightly">Fortnightly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="half-yearly">Half-Yearly</option>
+                    <option value="yearly">Yearly</option>
+                    <option value="end-of-1st-week">End of 1st Week</option>
+                    <option value="end-of-2nd-week">End of 2nd Week</option>
+                    <option value="end-of-3rd-week">End of 3rd Week</option>
+                    <option value="end-of-4th-week">End of 4th Week</option>
+                    <option value="end-of-last-week">End of Last Week</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Reminders
+                  </label>
+                  <select
+                    value={editForm.Reminders}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, Reminders: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                    Attachment
+                  </label>
+                  <select
+                    value={editForm.Attachment}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, Attachment: e.target.value }))}
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white"
+                  >
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => setEditingTask(null)}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-md hover:bg-purple-700 disabled:opacity-50 flex items-center gap-2"
+                >
+                  {savingEdit && <Loader2 size={16} className="animate-spin" />}
+                  {savingEdit ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {deletingTask && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-red-200 w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 bg-red-50 border-b border-red-100 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-red-800">
+                Delete Unique Task
+              </h3>
+              <button
+                type="button"
+                onClick={() => !deletingInProgress && setDeletingTask(null)}
+                className="p-1 rounded-md text-red-500 hover:text-red-700 hover:bg-red-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div className="p-6">
+              <p className="text-sm text-gray-700 mb-3">
+                Are you sure you want to permanently delete this task?
+              </p>
+              <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 text-xs text-gray-600 space-y-1">
+                <div>
+                  <span className="font-semibold text-gray-800">Task ID:</span>{" "}
+                  {deletingTask["Task ID"]}
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-800">Assignee:</span>{" "}
+                  {deletingTask.Name || "—"}
+                </div>
+                <div>
+                  <span className="font-semibold text-gray-800">Description:</span>{" "}
+                  {deletingTask["Task Description"] || "—"}
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 mt-6">
+                <button
+                  type="button"
+                  disabled={deletingInProgress}
+                  onClick={() => setDeletingTask(null)}
+                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingInProgress}
+                  onClick={handleConfirmDelete}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700 disabled:opacity-50 flex items-center gap-2"
+                >
+                  {deletingInProgress && <Loader2 size={16} className="animate-spin" />}
+                  {deletingInProgress ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </AdminLayout>
   );

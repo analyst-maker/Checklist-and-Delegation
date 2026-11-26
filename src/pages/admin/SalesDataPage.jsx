@@ -5,7 +5,7 @@ import AdminLayout from "../../components/layout/AdminLayout"
 import { supabase } from "../../lib/supabaseClient"
 import { uploadImageToCloudinary } from "../../lib/cloudinary"
 import { jsPDF } from "jspdf"
-import "jspdf-autotable"
+import autoTable from "jspdf-autotable"
 
 // Configuration object - Move all configurations here
 const CONFIG = {
@@ -572,66 +572,89 @@ function AccountDataPage() {
 
   const exportToExcel = () => {
     const dataToExport = showHistory ? filteredHistoryData : filteredAccountData
-    if (dataToExport.length === 0) {
+    if (!dataToExport || dataToExport.length === 0) {
       alert("No data to export")
       return
     }
 
-    const csv = [
-      ["Task ID", "Name", "Task Description", "Status", "Remarks", "Task Start Date & Time", "Freq / Work Type", "Actual Time", "Admin", "Submission Status"],
-      ...dataToExport.map(row => [
-        row["Task ID"] || "",
-        row["Name"] || "",
-        row["Task Description"] || "",
-        row["Status"] || "",
-        row["Remarks"] || "",
-        row["Task Start Date"] || "",
-        row["Freq / Work Type"] || "",
-        row["Actual Time"] || "",
-        row["Admin"] || "",
-        row["Submission Status"] || ""
-      ])
+    const headers = [
+      "Task ID",
+      "Department",
+      "Given By",
+      "Name",
+      "Task Description",
+      "Work Type",
+      "Task Start Date",
+      "Frequency",
+      "Actual Time",
+      "Delay",
+      "Status",
+      "Remarks",
+      "Admin Done"
     ]
 
-    let csvContent = csv.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n")
+    const rows = dataToExport.map(row => [
+      row.col1 ?? row["Task ID"] ?? "",
+      row.col2 ?? row["Department"] ?? "",
+      row.col3 ?? row["Given By"] ?? "",
+      row.col4 ?? row["Name"] ?? "",
+      row.col5 ?? row["Task Description"] ?? "",
+      row.col17 || row["Work Type"] || "Task",
+      row.col6 ?? row["Task Start Date"] ?? "",
+      row.col7 ?? row["Freq / Work Type"] ?? "",
+      row.col10 ?? row["Actual Time"] ?? "",
+      row.col11 ?? row["Delay"] ?? "",
+      row.col12 ?? row["Status"] ?? "",
+      row.col13 ?? row["Remarks"] ?? "",
+      row.col15 ?? row["Admin"] ?? ""
+    ])
+
+    const csvContent = [headers, ...rows]
+      .map(r => r.map(cell => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\r\n")
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
-    link.href = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent)
+    link.href = url
     link.download = `checklist-${showHistory ? "history" : "tasks"}-${new Date().toISOString().split('T')[0]}.csv`
+    document.body.appendChild(link)
     link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
     setShowExportModal(false)
   }
 
   const exportToPdf = () => {
     const dataToExport = showHistory ? filteredHistoryData : filteredAccountData
-    if (dataToExport.length === 0) {
+    if (!dataToExport || dataToExport.length === 0) {
       alert("No data to export")
       return
     }
 
     const doc = new jsPDF({ orientation: 'landscape' })
-    const pageWidth = doc.internal.pageSize.getWidth()
-    const pageHeight = doc.internal.pageSize.getHeight()
     const margin = 10
-    const columns = ["Task ID", "Name", "Description", "Status", "Remarks", "Date & Time", "Type", "Actual Time", "Admin", "Submission"]
+    const columns = ["Task ID", "Department", "Given By", "Name", "Description", "Work Type", "Start Date", "Freq", "Actual", "Status", "Remarks"]
     const rows = dataToExport.map(row => [
-      row["Task ID"] || "",
-      (row["Name"] || "").substring(0, 10),
-      (row["Task Description"] || "").substring(0, 15),
-      row["Status"] || "",
-      (row["Remarks"] || "").substring(0, 10),
-      row["Task Start Date"] || "",
-      (row["Freq / Work Type"] || "").substring(0, 8),
-      row["Actual Time"] || "",
-      row["Admin"] || "",
-      row["Submission Status"] || ""
+      String(row.col1 ?? row["Task ID"] ?? ""),
+      String(row.col2 ?? row["Department"] ?? ""),
+      String(row.col3 ?? row["Given By"] ?? ""),
+      String(row.col4 ?? row["Name"] ?? ""),
+      String(row.col5 ?? row["Task Description"] ?? "").substring(0, 50),
+      String(row.col17 || row["Work Type"] || "Task"),
+      String(row.col6 ?? row["Task Start Date"] ?? ""),
+      String(row.col7 ?? row["Freq / Work Type"] ?? ""),
+      String(row.col10 ?? row["Actual Time"] ?? ""),
+      String(row.col12 ?? row["Status"] ?? ""),
+      String(row.col13 ?? row["Remarks"] ?? "").substring(0, 30)
     ])
 
-    doc.autoTable({
+    autoTable(doc, {
       head: [columns],
       body: rows,
       startY: 20,
       margin: { top: margin, right: margin, bottom: margin, left: margin },
-      styles: { fontSize: 8, cellPadding: 2 },
+      styles: { fontSize: 7.5, cellPadding: 2 },
       headStyles: { fillColor: [147, 51, 234], textColor: 255, fontStyle: 'bold' }
     })
 
@@ -2735,19 +2758,19 @@ function AccountDataPage() {
 
           {/* Export Format Modal */}
           {showExportModal && (
-            <div className="fixed inset-0 bg-gradient-to-b from-black/40 to-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-              <div className="bg-white/95 backdrop-blur-xl rounded-3xl p-8 max-w-lg mx-4 shadow-2xl border border-white/20 overflow-hidden">
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white rounded-3xl p-8 max-w-lg w-full mx-4 shadow-2xl border border-purple-100 overflow-hidden">
                 {/* Header */}
-                <div className="mb-8">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="p-3 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 shadow-lg">
+                <div className="mb-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="p-3 rounded-2xl bg-purple-600 shadow-lg">
                       <Download className="h-6 w-6 text-white" />
                     </div>
-                    <h2 className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+                    <h2 className="text-2xl font-bold text-slate-800">
                       Export Data
                     </h2>
                   </div>
-                  <p className="text-slate-500 text-sm ml-12">
+                  <p className="text-slate-500 text-sm ml-14">
                     Choose your preferred format to download the data
                   </p>
                 </div>
@@ -2755,45 +2778,44 @@ function AccountDataPage() {
                 {/* Buttons */}
                 <div className="space-y-4">
                   <button
+                    type="button"
                     onClick={exportToExcel}
-                    className="w-full group relative overflow-hidden rounded-2xl p-5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-green-500/30 active:scale-95 transform"
+                    className="w-full rounded-2xl p-5 bg-emerald-600 hover:bg-emerald-700 text-white transition-all duration-200 shadow-lg hover:shadow-xl active:scale-95 transform cursor-pointer"
                   >
-                    <div className="relative z-10 flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-3">
                       <div className="text-2xl">📊</div>
                       <div className="text-left">
                         <div className="font-bold text-white text-lg">Export as Excel</div>
-                        <div className="text-green-100 text-xs">CSV Format • Easy to use</div>
+                        <div className="text-emerald-100 text-xs">CSV Format • Easy to use</div>
                       </div>
                     </div>
-                    <div className="absolute inset-0 bg-gradient-to-r from-green-400 to-emerald-500 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
                   </button>
 
                   <button
+                    type="button"
                     onClick={exportToPdf}
-                    className="w-full group relative overflow-hidden rounded-2xl p-5 bg-gradient-to-r from-red-500 to-rose-600 hover:from-red-600 hover:to-rose-700 transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-red-500/30 active:scale-95 transform"
+                    className="w-full rounded-2xl p-5 bg-rose-600 hover:bg-rose-700 text-white transition-all duration-200 shadow-lg hover:shadow-xl active:scale-95 transform cursor-pointer"
                   >
-                    <div className="relative z-10 flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-3">
                       <div className="text-2xl">📄</div>
                       <div className="text-left">
                         <div className="font-bold text-white text-lg">Export as PDF</div>
-                        <div className="text-red-100 text-xs">Professional Format • Print-ready</div>
+                        <div className="text-rose-100 text-xs">Professional Format • Print-ready</div>
                       </div>
                     </div>
-                    <div className="absolute inset-0 bg-gradient-to-r from-red-400 to-rose-500 opacity-0 group-hover:opacity-20 transition-opacity duration-300"></div>
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => setShowExportModal(false)}
-                    className="w-full group relative overflow-hidden rounded-2xl p-4 bg-gradient-to-r from-slate-200 to-slate-300 hover:from-slate-300 hover:to-slate-400 transition-all duration-300 shadow-md hover:shadow-lg active:scale-95 transform mt-6"
+                    className="w-full rounded-2xl p-4 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold transition-all duration-200 shadow-sm active:scale-95 transform mt-4 cursor-pointer"
                   >
-                    <div className="relative z-10 font-semibold text-slate-700 group-hover:text-slate-800">
-                      Cancel
-                    </div>
+                    Cancel
                   </button>
                 </div>
 
                 {/* Footer Note */}
-                <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-100">
+                <div className="mt-6 p-4 rounded-xl bg-purple-50 border border-purple-100">
                   <p className="text-xs text-slate-600 text-center">
                     💡 <span className="font-semibold">Tip:</span> Choose Excel for spreadsheets or PDF for reports and printing
                   </p>

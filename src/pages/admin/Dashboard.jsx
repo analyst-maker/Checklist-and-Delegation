@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useNavigate } from "react-router-dom"
 import { BarChart3, CheckCircle2, Clock, ListTodo, Users, AlertTriangle, Filter, ChevronDown, Check, Search } from 'lucide-react'
 import AdminLayout from "../../components/layout/AdminLayout.jsx"
 import { supabase } from "../../lib/supabaseClient"
@@ -108,6 +109,7 @@ const CustomDropdown = ({ options, value, onChange, placeholder, icon: Icon, cla
 };
 
 export default function AdminDashboard() {
+  const navigate = useNavigate()
   const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyAy98t3XAyRP3pFE7XOoDiTDU3Yc9WOIFayRXELW2XnUAzl7yE9bnO94GvZV0wJkH_/exec";
   const [dashboardType, setDashboardType] = useState("checklist")
   const [taskView, setTaskView] = useState("recent")
@@ -1599,8 +1601,19 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <div className="card-3d-wrapper card-3d-blue">
+        <div className={`grid gap-4 ${dashboardType === "delegation" ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}>
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")
+              }
+            }}
+            className="card-3d-wrapper card-3d-blue cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+          >
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-xs font-bold text-blue-600 tracking-wider uppercase">
                 Total Tasks
@@ -1631,7 +1644,18 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="card-3d-wrapper card-3d-emerald">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")
+              }
+            }}
+            className="card-3d-wrapper card-3d-emerald cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+          >
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-xs font-bold text-emerald-600 tracking-wider uppercase">
                 {dashboardType === "delegation"
@@ -1660,7 +1684,18 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="card-3d-wrapper card-3d-amber">
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/pending-report")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault()
+                navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/pending-report")
+              }
+            }}
+            className="card-3d-wrapper card-3d-amber cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+          >
             <div className="flex flex-row items-center justify-between pb-2">
               <h3 className="text-xs font-bold text-amber-600 tracking-wider uppercase">
                 {dashboardType === "delegation"
@@ -1693,38 +1728,41 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="card-3d-wrapper card-3d-rose">
-            <div className="flex flex-row items-center justify-between pb-2">
-              <h3 className="text-xs font-bold text-rose-600 tracking-wider uppercase">
-                {dashboardType === "delegation"
-                  ? "Completed 3+ Times"
-                  : "Overdue Tasks"}
-              </h3>
-              <div className="crystal-orb-3d crystal-orb-rose">
-                {dashboardType === "delegation" ? (
+          {dashboardType === "delegation" && (
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate("/dashboard/delegation")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault()
+                  navigate("/dashboard/delegation")
+                }
+              }}
+              className="card-3d-wrapper card-3d-rose cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+            >
+              <div className="flex flex-row items-center justify-between pb-2">
+                <h3 className="text-xs font-bold text-rose-600 tracking-wider uppercase">
+                  Completed 3+ Times
+                </h3>
+                <div className="crystal-orb-3d crystal-orb-rose">
                   <CheckCircle2 className="h-5 w-5" />
-                ) : (
-                  <AlertTriangle className="h-5 w-5" />
-                )}
+                </div>
+              </div>
+              <div className="pt-1">
+                <div className="text-3xl font-extrabold text-slate-800 number-3d-text">
+                  {isLoading ? (
+                    <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  ) : (
+                    departmentData.completedRatingThreePlus
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 mt-1.5 font-medium">
+                  Tasks completed 3+ times
+                </p>
               </div>
             </div>
-            <div className="pt-1">
-              <div className="text-3xl font-extrabold text-slate-800 number-3d-text">
-                {isLoading ? (
-                  <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
-                ) : dashboardType === "delegation" ? (
-                  departmentData.completedRatingThreePlus
-                ) : (
-                  departmentData.overdueTasks
-                )}
-              </div>
-              <p className="text-xs text-slate-400 mt-1.5 font-medium">
-                {dashboardType === "delegation"
-                  ? "Tasks completed 3+ times"
-                  : "Past due (excluding today)"}
-              </p>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Task Navigation Tabs - Restored to 3 tabs for both modes */}
@@ -1746,7 +1784,7 @@ export default function AdminDashboard() {
                 }`}
               onClick={() => setTaskView("overdue")}
             >
-              Overdue Tasks
+              Pending Tasks
             </button>
           </div>
 

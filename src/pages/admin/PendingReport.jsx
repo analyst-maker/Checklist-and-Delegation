@@ -49,6 +49,9 @@ const formatDDMMYYYY = (date) => {
 const isEmpty = (value) =>
   value === null || value === undefined || String(value).trim() === ""
 
+const normalizeNameKey = (name) =>
+  String(name || "").trim().replace(/\s+/g, " ").toLowerCase()
+
 const getWorkTypeColor = (workType) => {
   switch (String(workType || "").toLowerCase()) {
     case "meeting":
@@ -139,10 +142,17 @@ export default function PendingReport() {
   }, [fetchPendingTasks])
 
   // Unique person names for the dropdown.
-  const personOptions = useMemo(
-    () => Array.from(new Set(tasks.map((t) => t.name).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
-    [tasks]
-  )
+  const personOptions = useMemo(() => {
+    const map = new Map()
+    tasks.forEach((t) => {
+      if (!t.name) return
+      const key = normalizeNameKey(t.name)
+      if (!map.has(key)) {
+        map.set(key, t.name.trim().replace(/\s+/g, " "))
+      }
+    })
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b))
+  }, [tasks])
 
   // Group the pending tasks by doer, newest-overdue first.
   const doers = useMemo(() => {
@@ -156,7 +166,7 @@ export default function PendingReport() {
 
     const filtered = tasks.filter((t) => {
       if (workTypeFilter && (t.workType || "Task") !== workTypeFilter) return false
-      if (personFilter && t.name !== personFilter) return false
+      if (personFilter && normalizeNameKey(t.name) !== normalizeNameKey(personFilter)) return false
       if (rangeStart || rangeEnd) {
         if (!t.startDate) return false
         if (rangeStart && t.startDate.getTime() < rangeStart.getTime()) return false
@@ -173,10 +183,11 @@ export default function PendingReport() {
 
     const map = new Map()
     filtered.forEach((t) => {
-      if (!map.has(t.name)) {
-        map.set(t.name, { name: t.name, tasks: [], overdue: 0 })
+      const key = normalizeNameKey(t.name)
+      if (!map.has(key)) {
+        map.set(key, { name: t.name.trim().replace(/\s+/g, " "), tasks: [], overdue: 0 })
       }
-      const entry = map.get(t.name)
+      const entry = map.get(key)
       entry.tasks.push(t)
       if (t.isOverdue) entry.overdue += 1
     })
