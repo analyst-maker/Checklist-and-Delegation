@@ -543,10 +543,23 @@ function AccountDataPage() {
   // Parse date from DD/MM/YYYY or DD/MM/YYYY HH:MM:SS format for comparison
   const parseDateFromDDMMYYYY = useCallback((dateStr) => {
     if (!dateStr || typeof dateStr !== "string") return null
-    const datePart = dateStr.includes(" ") ? dateStr.split(" ")[0] : dateStr
+    const trimmed = dateStr.trim()
+    const [datePart, timePart] = trimmed.includes(" ") ? trimmed.split(" ") : [trimmed, ""]
     const parts = datePart.split("/")
     if (parts.length !== 3) return null
-    return new Date(parts[2], parts[1] - 1, parts[0])
+    const date = new Date(parts[2], parts[1] - 1, parts[0])
+    if (timePart) {
+      const tParts = timePart.split(":")
+      if (tParts.length >= 2) {
+        date.setHours(
+          parseInt(tParts[0], 10) || 0,
+          parseInt(tParts[1], 10) || 0,
+          parseInt(tParts[2], 10) || 0,
+          0
+        )
+      }
+    }
+    return date
   }, [])
 
   const sortDateWise = (a, b) => {
@@ -864,7 +877,8 @@ function AccountDataPage() {
         if (!parsedDateA) return 1;
         if (!parsedDateB) return -1;
 
-        return parsedDateA.getTime() - parsedDateB.getTime();
+        const timeDiff = parsedDateA.getTime() - parsedDateB.getTime();
+        return timeDiff !== 0 ? timeDiff : (Number(a["col1"]) || 0) - (Number(b["col1"]) || 0);
       }
 
       // For non-today tasks: sort by status and date
@@ -884,7 +898,8 @@ function AccountDataPage() {
         if (!parsedDateA) return 1;
         if (!parsedDateB) return -1;
 
-        return parsedDateA.getTime() - parsedDateB.getTime();
+        const timeDiff = parsedDateA.getTime() - parsedDateB.getTime();
+        return timeDiff !== 0 ? timeDiff : (Number(a["col1"]) || 0) - (Number(b["col1"]) || 0);
       }
 
       const dateStrA = a["col6"] || "";
@@ -1048,7 +1063,7 @@ function AccountDataPage() {
         query = query.ilike('Name', currentUsername.trim())
       }
       const { data: supabaseRows, error: sbError } = await query
-        .order('Task ID', { ascending: false })
+        .order('Task ID', { ascending: true })
         .limit(2500)
       if (sbError) throw sbError
 
@@ -1684,16 +1699,40 @@ function AccountDataPage() {
             <label className="text-sm font-medium text-purple-700 mb-1">
               Filter by Work Type:
             </label>
-            <select
-              value={workTypeFilter}
-              onChange={(e) => setWorkTypeFilter(e.target.value)}
-              className="bg-white border-2 border-purple-300 rounded-xl px-4 py-2 text-sm min-w-[140px] focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
-            >
-              <option value="">All Work Types</option>
-              <option value="Task">Task</option>
-              <option value="Meeting">Meeting</option>
-              <option value="Report">Report</option>
-            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              {[
+                { value: "", label: "All" },
+                { value: "Task", label: "Task" },
+                { value: "Meeting", label: "Meeting" },
+                { value: "Report", label: "Report" },
+              ].map((opt) => (
+                <label
+                  key={opt.label}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer border transition-colors ${
+                    workTypeFilter === opt.value
+                      ? "bg-purple-600 text-white border-purple-600 shadow-sm"
+                      : "bg-white text-gray-700 border-purple-200 hover:bg-purple-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="salesModalWorkTypeFilter"
+                    value={opt.value}
+                    checked={workTypeFilter === opt.value}
+                    onChange={() => setWorkTypeFilter(opt.value)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full border ${
+                      workTypeFilter === opt.value
+                        ? "border-white bg-white"
+                        : "border-purple-400"
+                    }`}
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
           </div>
 
           {/* Name/Member Filter with Search Dropdown */}
@@ -2080,6 +2119,43 @@ function AccountDataPage() {
                 </button>
               </div>
             )} */}
+        </div>
+
+        {/* Quick Work Type Radio Filter */}
+        <div className="flex flex-wrap items-center gap-2 bg-white/80 backdrop-blur-sm border border-purple-100 rounded-xl px-4 py-2.5 shadow-sm">
+          <span className="text-xs font-semibold text-purple-700 mr-1">Work Type:</span>
+          {[
+            { value: "", label: "All" },
+            { value: "Task", label: "Task" },
+            { value: "Meeting", label: "Meeting" },
+            { value: "Report", label: "Report" },
+          ].map((opt) => (
+            <label
+              key={opt.label}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer border transition-colors ${
+                workTypeFilter === opt.value
+                  ? "bg-purple-600 text-white border-purple-600 shadow-sm"
+                  : "bg-white text-gray-700 border-purple-200 hover:bg-purple-50"
+              }`}
+            >
+              <input
+                type="radio"
+                name="salesBarWorkTypeFilter"
+                value={opt.value}
+                checked={workTypeFilter === opt.value}
+                onChange={() => setWorkTypeFilter(opt.value)}
+                className="sr-only"
+              />
+              <span
+                className={`w-2.5 h-2.5 rounded-full border ${
+                  workTypeFilter === opt.value
+                    ? "border-white bg-white"
+                    : "border-purple-400"
+                }`}
+              />
+              {opt.label}
+            </label>
+          ))}
         </div>
 
         {successMessage && (

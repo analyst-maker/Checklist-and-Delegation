@@ -21,6 +21,7 @@ export default function QuickTask() {
   const [nameFilter, setNameFilter] = useState('');
   const [nameSearchTerm, setNameSearchTerm] = useState('');
   const [freqFilter, setFreqFilter] = useState('');
+  const [workTypeFilter, setWorkTypeFilter] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
   const [userRole, setUserRole] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -365,16 +366,18 @@ export default function QuickTask() {
   useEffect(() => {
     setNameFilter('');
     setFreqFilter('');
+    setWorkTypeFilter('');
     setDropdownOpen({ name: false, frequency: false });
   }, [activeTab]);
 
   const filteredChecklistTasks = tasks.filter(task => {
     const nameFilterPass = !nameFilter || task.Name === nameFilter;
     const freqFilterPass = !freqFilter || task.Frequency === freqFilter;
+    const workTypeFilterPass = !workTypeFilter || (task["Work Type"] || "Task") === workTypeFilter;
     const searchTermPass = Object.values(task).some(
       value => value && value.toString().toLowerCase().includes(searchTerm.toLowerCase())
     );
-    return nameFilterPass && freqFilterPass && searchTermPass;
+    return nameFilterPass && freqFilterPass && workTypeFilterPass && searchTermPass;
   }).sort((a, b) => {
     if (!sortConfig.key) return 0;
     if (a[sortConfig.key] < b[sortConfig.key]) {
@@ -389,7 +392,7 @@ export default function QuickTask() {
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, nameFilter, freqFilter, activeTab, itemsPerPage]);
+  }, [searchTerm, nameFilter, freqFilter, workTypeFilter, activeTab, itemsPerPage]);
 
   const totalChecklistItems = filteredChecklistTasks.length;
   const totalChecklistPages = Math.ceil(totalChecklistItems / itemsPerPage) || 1;
@@ -778,17 +781,55 @@ export default function QuickTask() {
         <>
           {activeTab === "checklist" ? (
             <div className="mt-4 rounded-lg border border-purple-200 shadow-md bg-white overflow-hidden">
-              <div className="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-purple-100 p-4">
-                <h2 className="text-purple-700 font-medium">
-                  {userRole === "admin"
-                    ? "All Unique Tasks"
-                    : "My Unique Tasks"}
-                </h2>
-                <p className="text-purple-600 text-sm">
-                  {userRole === "admin"
-                    ? "Showing all unique tasks from checklist"
-                    : CONFIG.PAGE_CONFIG.description}
-                </p>
+              <div className="bg-gradient-to-r from-purple-50 to-pink-50 border-b border-purple-100 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h2 className="text-purple-700 font-medium">
+                    {userRole === "admin"
+                      ? "All Unique Tasks"
+                      : "My Unique Tasks"}
+                  </h2>
+                  <p className="text-purple-600 text-sm">
+                    {userRole === "admin"
+                      ? "Showing all unique tasks from checklist"
+                      : CONFIG.PAGE_CONFIG.description}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-purple-700 mr-1">Work Type:</span>
+                  {[
+                    { value: "", label: "All" },
+                    { value: "Task", label: "Task" },
+                    { value: "Meeting", label: "Meeting" },
+                    { value: "Report", label: "Report" },
+                  ].map((opt) => (
+                    <label
+                      key={opt.label}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer border transition-colors ${
+                        workTypeFilter === opt.value
+                          ? "bg-purple-600 text-white border-purple-600 shadow-sm"
+                          : "bg-white text-gray-700 border-purple-200 hover:bg-purple-50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="quickTaskWorkTypeFilter"
+                        value={opt.value}
+                        checked={workTypeFilter === opt.value}
+                        onChange={() => setWorkTypeFilter(opt.value)}
+                        className="sr-only"
+                      />
+                      <span
+                        className={`w-2.5 h-2.5 rounded-full border ${
+                          workTypeFilter === opt.value
+                            ? "border-white bg-white"
+                            : "border-purple-400"
+                        }`}
+                      />
+                      {opt.label}
+                    </label>
+                  ))}
+                </div>
               </div>
 
               <div

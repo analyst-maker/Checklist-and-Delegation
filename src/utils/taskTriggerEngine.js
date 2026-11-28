@@ -545,6 +545,10 @@ export async function runTaskGenerationTrigger(options = {}) {
         seenInThisRun.add(taskKey);
         const taskId = nextTaskId++;
 
+        const tplStartStr = String(template['Task Start date'] || '').trim();
+        const tplTimePart = tplStartStr.includes(' ') ? tplStartStr.split(' ').slice(1).join(' ').trim() : '';
+        const taskStartDateWithTime = tplTimePart ? `${todayDDMMYYYY} ${tplTimePart}` : todayDDMMYYYY;
+
         const newTask = {
           'Task ID': taskId,
           'Timestamp': nowTimestamp,
@@ -552,7 +556,7 @@ export async function runTaskGenerationTrigger(options = {}) {
           'Given By': givenBy,
           'Name': name,
           'Tast Descriptions': taskDesc,
-          'Task Start Date': todayDDMMYYYY,
+          'Task Start Date': taskStartDateWithTime,
           'Freq': freq,
           'Enable Reminders': reminder,
           'Require Attachment': attachment,
