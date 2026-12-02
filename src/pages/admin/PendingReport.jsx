@@ -304,11 +304,11 @@ export default function PendingReport() {
   // ---- UI -----------------------------------------------------------------
   return (
     <AdminLayout>
-      <div className="space-y-5">
+      <div className="space-y-3">
         {/* Header */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-purple-700">
+            <h1 className="text-xl font-bold tracking-tight text-purple-700 leading-tight">
               Pending Report
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
@@ -356,7 +356,7 @@ export default function PendingReport() {
         </div>
 
         {/* Summary */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {[
             {
               label: "Doers with Pending",
@@ -377,13 +377,13 @@ export default function PendingReport() {
               text: "text-amber-600",
             },
           ].map(({ label, value, hint, Icon, theme, orb, text }) => (
-            <div key={label} className={`card-3d-wrapper ${theme}`} style={{ padding: "14px 18px" }}>
+            <div key={label} className={`card-3d-wrapper ${theme}`} style={{ padding: "0.6rem 1rem" }}>
               <div className="flex flex-row items-center justify-between pb-1">
                 <h3 className={`text-xs font-bold tracking-wider uppercase ${text}`}>
                   {label}
                 </h3>
-                <div className={`crystal-orb-3d ${orb}`}>
-                  <Icon className="h-5 w-5" />
+                <div className={`crystal-orb-3d ${orb}`} style={{ width: "36px", height: "36px" }}>
+                  <Icon className="h-4 w-4" />
                 </div>
               </div>
               <div>
