@@ -968,7 +968,7 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
 
       {/* Main content */}
       <div className="flex flex-1 flex-col overflow-hidden">
-        <header className="flex min-h-14 items-center justify-between gap-2 px-3 sm:px-4 md:px-6 m-3 mb-0 rounded-2xl shadow-sm py-2" style={{ background: 'rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.5)' }}>
+        <header className="flex min-h-11 items-center justify-between gap-2 px-3 sm:px-4 md:px-6 m-2 mb-0 rounded-2xl shadow-sm py-1.5" style={{ background: 'rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.5)' }}>
           <div className="flex md:hidden w-8 shrink-0"></div>
           <h1 className="flex min-w-0 flex-1 items-center gap-2 text-sm md:text-lg font-bold">
             <span className="min-w-0 truncate text-slate-700">
@@ -1001,7 +1001,7 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
                   <img
                     src={userProfileImage}
                     alt="Profile"
-                    className="h-9 w-9 sm:h-11 sm:w-11 rounded-full object-cover border-2 border-white cursor-pointer transition-all duration-200 group-hover:brightness-75 shadow-md"
+                    className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover border-2 border-white cursor-pointer transition-all duration-200 group-hover:brightness-75 shadow-md"
                     style={{ backgroundColor: "#f3f4f6", objectPosition: "center" }}
                     onClick={() => setShowImageViewModal(true)}
                     title="View profile photo"
@@ -1029,7 +1029,7 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
               ) : (
                 <div className="relative">
                   <div
-                    className="h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-purple-500 flex items-center justify-center border-2 border-white cursor-pointer transition-all duration-200 group-hover:brightness-75 shadow-md"
+                    className="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-purple-500 flex items-center justify-center border-2 border-white cursor-pointer transition-all duration-200 group-hover:brightness-75 shadow-md"
                     onClick={() => setShowImageUploadModal(true)}
                   >
                     <User className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
@@ -1055,7 +1055,7 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
           </button>
           */}
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto px-4 py-3 md:px-6 md:py-4">
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, scale: 0.985 }}

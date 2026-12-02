@@ -48,7 +48,7 @@ const CustomDropdown = ({ options, value, onChange, placeholder, icon: Icon, cla
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full flex items-center justify-between font-semibold py-3 px-5 rounded-2xl shadow-sm hover:shadow-md border-2 transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/20 text-sm ${
+        className={`w-full flex items-center justify-between font-semibold py-1.5 px-3 rounded-xl shadow-sm hover:shadow-md border-2 transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/20 text-sm ${
           value && value !== 'all'
             ? 'bg-purple-50 border-purple-500 text-purple-900 shadow-purple-100'
             : 'bg-slate-100 hover:bg-slate-200/70 text-slate-800 border-slate-300 hover:border-slate-400'
@@ -1571,11 +1571,11 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
+      <div className="space-y-3">
         {/* MODIFIED: Updated header section to include profile image */}
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-700">
+            <h2 className="text-lg font-bold tracking-tight text-slate-700 leading-tight">
               CHECKLIST & DELEGATION
             </h2>
             {dataLoadError && (
@@ -1613,24 +1613,25 @@ export default function AdminDashboard() {
               }
             }}
             className="card-3d-wrapper card-3d-blue cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+            style={{ padding: "0.6rem 1rem" }}
           >
-            <div className="flex flex-row items-center justify-between pb-2">
+            <div className="flex flex-row items-center justify-between pb-1">
               <h3 className="text-xs font-bold text-blue-600 tracking-wider uppercase">
                 Total Tasks
               </h3>
-              <div className="crystal-orb-3d crystal-orb-blue">
-                <ListTodo className="h-5 w-5" />
+              <div className="crystal-orb-3d crystal-orb-blue" style={{ width: "36px", height: "36px" }}>
+                <ListTodo className="h-4 w-4" />
               </div>
             </div>
-            <div className="pt-1">
-              <div className="text-3xl font-extrabold text-slate-800 number-3d-text">
+            <div className="pt-0.5">
+              <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
                   <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : (
                   departmentData.totalTasks
                 )}
               </div>
-              <p className="text-slate-400 text-xs mt-1.5 font-medium">
+              <p className="text-slate-400 text-xs mt-1 font-medium">
                 {dashboardType === "delegation"
                   ? `${isAdminUser()
                     ? "All tasks in delegation sheet"
@@ -1655,19 +1656,20 @@ export default function AdminDashboard() {
               }
             }}
             className="card-3d-wrapper card-3d-emerald cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+            style={{ padding: "0.6rem 1rem" }}
           >
-            <div className="flex flex-row items-center justify-between pb-2">
+            <div className="flex flex-row items-center justify-between pb-1">
               <h3 className="text-xs font-bold text-emerald-600 tracking-wider uppercase">
                 {dashboardType === "delegation"
                   ? "Completed Once"
                   : "Completed Tasks"}
               </h3>
-              <div className="crystal-orb-3d crystal-orb-emerald">
-                <CheckCircle2 className="h-5 w-5" />
+              <div className="crystal-orb-3d crystal-orb-emerald" style={{ width: "36px", height: "36px" }}>
+                <CheckCircle2 className="h-4 w-4" />
               </div>
             </div>
-            <div className="pt-1">
-              <div className="text-3xl font-extrabold text-slate-800 number-3d-text">
+            <div className="pt-0.5">
+              <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
                   <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : dashboardType === "delegation" ? (
@@ -1676,7 +1678,7 @@ export default function AdminDashboard() {
                   departmentData.completedTasks
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-1.5 font-medium">
+              <p className="text-xs text-slate-400 mt-1 font-medium">
                 {dashboardType === "delegation"
                   ? "Tasks completed once"
                   : "Total completed till date"}
@@ -1695,23 +1697,24 @@ export default function AdminDashboard() {
               }
             }}
             className="card-3d-wrapper card-3d-amber cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+            style={{ padding: "0.6rem 1rem" }}
           >
-            <div className="flex flex-row items-center justify-between pb-2">
+            <div className="flex flex-row items-center justify-between pb-1">
               <h3 className="text-xs font-bold text-amber-600 tracking-wider uppercase">
                 {dashboardType === "delegation"
                   ? "Completed Twice"
                   : "Pending Tasks"}
               </h3>
-              <div className="crystal-orb-3d crystal-orb-amber">
+              <div className="crystal-orb-3d crystal-orb-amber" style={{ width: "36px", height: "36px" }}>
                 {dashboardType === "delegation" ? (
-                  <CheckCircle2 className="h-5 w-5" />
+                  <CheckCircle2 className="h-4 w-4" />
                 ) : (
-                  <Clock className="h-5 w-5" />
+                  <Clock className="h-4 w-4" />
                 )}
               </div>
             </div>
-            <div className="pt-1">
-              <div className="text-3xl font-extrabold text-slate-800 number-3d-text">
+            <div className="pt-0.5">
+              <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
                   <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : dashboardType === "delegation" ? (
@@ -1720,7 +1723,7 @@ export default function AdminDashboard() {
                   departmentData.pendingTasks
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-1.5 font-medium">
+              <p className="text-xs text-slate-400 mt-1 font-medium">
                 {dashboardType === "delegation"
                   ? "Tasks completed twice"
                   : "Including today + overdue"}
@@ -1740,24 +1743,25 @@ export default function AdminDashboard() {
                 }
               }}
               className="card-3d-wrapper card-3d-rose cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
+              style={{ padding: "0.6rem 1rem" }}
             >
-              <div className="flex flex-row items-center justify-between pb-2">
+              <div className="flex flex-row items-center justify-between pb-1">
                 <h3 className="text-xs font-bold text-rose-600 tracking-wider uppercase">
                   Completed 3+ Times
                 </h3>
-                <div className="crystal-orb-3d crystal-orb-rose">
-                  <CheckCircle2 className="h-5 w-5" />
+                <div className="crystal-orb-3d crystal-orb-rose" style={{ width: "36px", height: "36px" }}>
+                  <CheckCircle2 className="h-4 w-4" />
                 </div>
               </div>
-              <div className="pt-1">
-                <div className="text-3xl font-extrabold text-slate-800 number-3d-text">
+              <div className="pt-0.5">
+                <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                   {isLoading ? (
                     <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                   ) : (
                     departmentData.completedRatingThreePlus
                   )}
                 </div>
-                <p className="text-xs text-slate-400 mt-1.5 font-medium">
+                <p className="text-xs text-slate-400 mt-1 font-medium">
                   Tasks completed 3+ times
                 </p>
               </div>

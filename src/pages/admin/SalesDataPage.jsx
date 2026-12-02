@@ -34,6 +34,54 @@ const parseDateFromDDMMYYYY = (dateStr) => {
   return new Date(parts[2], parts[1] - 1, parts[0])
 }
 
+// Tasks saved without a time default to 18:00 (6:00 PM) — the same convention
+// used for the stored data, so display and sorting agree.
+const DEFAULT_TIME_LABEL = "6:00 PM"
+const DEFAULT_TIME_MINUTES = 18 * 60
+
+// Format a raw "HH:MM[:SS]" time part into "h:mm AM/PM".
+const formatTimeLabel = (timeStr) => {
+  const parts = String(timeStr || "").trim().split(":")
+  if (parts.length < 2) return DEFAULT_TIME_LABEL
+  const hours = parseInt(parts[0], 10)
+  const minutes = parseInt(parts[1], 10)
+  if (isNaN(hours) || isNaN(minutes)) return DEFAULT_TIME_LABEL
+  const ampm = hours >= 12 ? "PM" : "AM"
+  const displayHours = hours % 12 === 0 ? 12 : hours % 12
+  return `${displayHours}:${String(minutes).padStart(2, "0")} ${ampm}`
+}
+
+// Every table shows BOTH the date and a time for each row, so the column never
+// renders a blank time.
+const splitDateTime = (value) => {
+  const raw = String(value || "").trim()
+  if (!raw) return { date: "", time: "" }
+  const spaceIdx = raw.indexOf(" ")
+  if (spaceIdx === -1) return { date: raw, time: DEFAULT_TIME_LABEL }
+  return { date: raw.slice(0, spaceIdx), time: formatTimeLabel(raw.slice(spaceIdx + 1)) }
+}
+
+// Minutes since midnight — orders same-day rows 9:00 AM before 10:00 AM.
+const getMinutesOfDay = (value) => {
+  const raw = String(value || "").trim()
+  const spaceIdx = raw.indexOf(" ")
+  if (spaceIdx === -1) return DEFAULT_TIME_MINUTES
+  const parts = raw.slice(spaceIdx + 1).trim().split(":")
+  if (parts.length < 2) return DEFAULT_TIME_MINUTES
+  const hours = parseInt(parts[0], 10)
+  const minutes = parseInt(parts[1], 10)
+  if (isNaN(hours) || isNaN(minutes)) return DEFAULT_TIME_MINUTES
+  return hours * 60 + minutes
+}
+
+// True when both values fall on the same calendar day (time ignored).
+const isSameCalendarDay = (a, b) => {
+  const dateA = parseDateFromDDMMYYYY(a)
+  const dateB = parseDateFromDDMMYYYY(b)
+  if (!dateA || !dateB) return false
+  return dateA.getTime() === dateB.getTime()
+}
+
 const isEmpty = (value) => {
   return value === null || value === undefined || (typeof value === "string" && value.trim() === "")
 }
@@ -205,25 +253,11 @@ const MemoizedTaskRow = memo(({
           {account["col6"] ? (
             <div>
               <div className="font-medium break-words">
-                {account["col6"].includes(" ") ? account["col6"].split(" ")[0] : account["col6"]}
+                {splitDateTime(account["col6"]).date}
               </div>
-              {account["col6"].includes(" ") && (
-                <div className={`text-xs font-semibold break-words ${isNotToday ? "text-red-500" : "text-blue-600"}`}>
-                  {(() => {
-                    const timeStr = account["col6"].split(" ").slice(1).join(" ");
-                    // Format time HH:MM:SS to HH:MM AM/PM if possible
-                    const timeParts = timeStr.split(":");
-                    if (timeParts.length >= 2) {
-                      const hours = parseInt(timeParts[0], 10);
-                      const minutes = timeParts[1];
-                      const ampm = hours >= 12 ? "PM" : "AM";
-                      const displayHours = hours > 12 ? hours - 12 : (hours === 0 ? 12 : hours);
-                      return `${displayHours}:${minutes} ${ampm}`;
-                    }
-                    return timeStr;
-                  })()}
-                </div>
-              )}
+              <div className={`text-xs font-semibold break-words ${isNotToday ? "text-red-500" : "text-blue-600"}`}>
+                {splitDateTime(account["col6"]).time}
+              </div>
             </div>
           ) : (
             "—"
@@ -911,6 +945,13 @@ function AccountDataPage() {
       if (!parsedDateA) return 1;
       if (!parsedDateB) return -1;
 
+      // Within a single day always run earliest-time-first (9:00 AM before
+      // 10:00 AM); across different days keep the newest day on top.
+      if (isSameCalendarDay(dateStrA, dateStrB)) {
+        const minuteDiff = getMinutesOfDay(dateStrA) - getMinutesOfDay(dateStrB);
+        return minuteDiff !== 0 ? minuteDiff : (Number(a["col1"]) || 0) - (Number(b["col1"]) || 0);
+      }
+
       return parsedDateB.getTime() - parsedDateA.getTime();
     });
   }, [accountData, debouncedSearchTerm, searchTerm, selectedStatus, selectedMembers, startDate, endDate, workTypeFilter]);
@@ -986,6 +1027,11 @@ function AccountDataPage() {
         const dateB = parseDateFromDDMMYYYY(dateStrB)
         if (!dateA) return 1
         if (!dateB) return -1
+        // Same day reads earliest-time-first (9:00 AM before 10:00 AM);
+        // newer days still stay on top.
+        if (isSameCalendarDay(dateStrA, dateStrB)) {
+          return getMinutesOfDay(dateStrA) - getMinutesOfDay(dateStrB)
+        }
         return dateB.getTime() - dateA.getTime()
       })
   }, [historyData, searchTerm, selectedMembers, selectedStatus, startDate, endDate, parseDateFromDDMMYYYY, attachmentFilter, workTypeFilter])
@@ -2526,15 +2572,11 @@ function AccountDataPage() {
                                   {history["col6"] ? (
                                     <div>
                                       <div className="font-medium break-words">
-                                        {history["col6"].includes(" ")
-                                          ? history["col6"].split(" ")[0]
-                                          : history["col6"]}
+                                        {splitDateTime(history["col6"]).date}
                                       </div>
-                                      {history["col6"].includes(" ") && (
-                                        <div className="text-xs text-gray-500 break-words">
-                                          {history["col6"].split(" ")[1]}
-                                        </div>
-                                      )}
+                                      <div className="text-xs font-semibold text-blue-600 break-words">
+                                        {splitDateTime(history["col6"]).time}
+                                      </div>
                                     </div>
                                   ) : (
                                     "—"
@@ -2558,15 +2600,11 @@ function AccountDataPage() {
                                   {history["col10"] ? (
                                     <div>
                                       <div className="font-medium break-words">
-                                        {history["col10"].includes(" ")
-                                          ? history["col10"].split(" ")[0]
-                                          : history["col10"]}
+                                        {splitDateTime(history["col10"]).date}
                                       </div>
-                                      {history["col10"].includes(" ") && (
-                                        <div className="text-xs text-gray-500 break-words">
-                                          {history["col10"].split(" ")[1]}
-                                        </div>
-                                      )}
+                                      <div className="text-xs font-semibold text-green-700 break-words">
+                                        {splitDateTime(history["col10"]).time}
+                                      </div>
                                     </div>
                                   ) : (
                                     "—"

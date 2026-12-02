@@ -6,6 +6,23 @@ import { Search, ChevronDown, Filter, RefreshCw, ChevronLeft, ChevronRight, Chev
 import AdminLayout from "../components/layout/AdminLayout";
 import DelegationPage from "./delegation-data";
 
+// Keep template start dates in one shape: "DD/MM/YYYY HH:MM:SS".
+// A value typed without a time gets 18:00:00, matching the database default,
+// so every task generated from this template carries a time.
+const normalizeStartDateTime = (value) => {
+  const raw = String(value || "").trim();
+  if (!raw) return raw;
+
+  const datePart = raw.split(/\s+/)[0];
+  const timeMatch = raw.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!timeMatch) return `${datePart} 18:00:00`;
+
+  const hours = String(parseInt(timeMatch[1], 10)).padStart(2, "0");
+  const minutes = timeMatch[2];
+  const seconds = timeMatch[3] || "00";
+  return `${datePart} ${hours}:${minutes}:${seconds}`;
+};
+
 export default function QuickTask() {
   const [tasks, setTasks] = useState([]);
   const [delegationTasks, setDelegationTasks] = useState([]);
@@ -485,7 +502,7 @@ export default function QuickTask() {
         Name: editForm.Name.trim(),
         "Task Description": editForm.TaskDescription.trim(),
         "Work Type": editForm.WorkType || "Task",
-        "Task Start date": editForm.StartDate.trim(),
+        "Task Start date": normalizeStartDateTime(editForm.StartDate),
         Frequency: editForm.Frequency,
         "Enable Reminder": editForm.Reminders,
         "Require Attatchment": editForm.Attachment
@@ -1209,15 +1226,18 @@ export default function QuickTask() {
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
-                    Start Date
+                    Start Date &amp; Time
                   </label>
                   <input
                     type="text"
-                    placeholder="DD/MM/YYYY"
+                    placeholder="DD/MM/YYYY HH:MM"
                     value={editForm.StartDate}
                     onChange={(e) => setEditForm(prev => ({ ...prev, StartDate: e.target.value }))}
                     className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
                   />
+                  <p className="mt-1 text-[11px] text-gray-500">
+                    24-hour time. Every future task made from this template uses it. Leave the time off and 18:00 is used.
+                  </p>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
