@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { BellRing, FileCheck, Calendar, Clock, Mic, MicOff, X } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { BellRing, FileCheck, Calendar, Clock, Mic, MicOff, X, ChevronDown, Check, Search } from "lucide-react";
 import AdminLayout from "../../components/layout/AdminLayout";
 import { supabase } from "../../lib/supabaseClient";
 import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
@@ -201,6 +201,213 @@ const SELECT_ARROW_STYLE = {
   backgroundRepeat: "no-repeat",
   backgroundPosition: "right 0.85rem center",
   backgroundSize: "1.05rem",
+};
+
+// Searchable combobox dropdown: allows typing to filter options and displays
+// a styled menu matching the purple form theme.
+const SearchableSelect = ({
+  id,
+  name,
+  value,
+  onChange,
+  options = [],
+  placeholder = "Select...",
+  required = false,
+  disabled = false,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const containerRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const normalizedOptions = options.map((opt) =>
+    typeof opt === "string" ? { value: opt, label: opt } : opt
+  );
+
+  const selectedOption = normalizedOptions.find((opt) => opt.value === value);
+  const selectedLabel = selectedOption ? selectedOption.label : value || "";
+
+  const filteredOptions = normalizedOptions.filter((opt) =>
+    opt.label.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  );
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setIsOpen(false);
+        setSearchQuery("");
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    setHighlightedIndex(0);
+  }, [searchQuery, isOpen]);
+
+  const handleSelect = (optValue) => {
+    onChange({ target: { name, value: optValue } });
+    setIsOpen(false);
+    setSearchQuery("");
+  };
+
+  const handleClear = (e) => {
+    e.stopPropagation();
+    onChange({ target: { name, value: "" } });
+    setSearchQuery("");
+    setIsOpen(true);
+    inputRef.current?.focus();
+  };
+
+  const handleKeyDown = (e) => {
+    if (disabled) return;
+    if (!isOpen && (e.key === "ArrowDown" || e.key === "Enter")) {
+      e.preventDefault();
+      setIsOpen(true);
+      return;
+    }
+    if (!isOpen) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        filteredOptions.length > 0 ? (prev + 1) % filteredOptions.length : 0
+      );
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        filteredOptions.length > 0
+          ? (prev - 1 + filteredOptions.length) % filteredOptions.length
+          : 0
+      );
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (filteredOptions[highlightedIndex]) {
+        handleSelect(filteredOptions[highlightedIndex].value);
+      }
+    } else if (e.key === "Escape") {
+      setIsOpen(false);
+      setSearchQuery("");
+      inputRef.current?.blur();
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <div
+        className={`flex items-center w-full rounded-xl border-[1.5px] bg-white transition-all duration-200 shadow-sm ${
+          disabled
+            ? "cursor-not-allowed border-slate-300 bg-slate-50 text-slate-400"
+            : isOpen
+            ? "border-purple-600 ring-2 ring-purple-500/30"
+            : "border-purple-400 hover:border-purple-600 hover:bg-purple-50/30"
+        }`}
+      >
+        <Search className="ml-3.5 h-4 w-4 shrink-0 text-purple-500" />
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
+          autoComplete="off"
+          disabled={disabled}
+          required={required && !value}
+          value={isOpen ? searchQuery : selectedLabel}
+          placeholder={isOpen && selectedLabel ? selectedLabel : placeholder}
+          onFocus={() => {
+            if (!disabled) {
+              setIsOpen(true);
+              setSearchQuery("");
+            }
+          }}
+          onChange={(e) => {
+            setSearchQuery(e.target.value);
+            if (!isOpen) setIsOpen(true);
+          }}
+          onKeyDown={handleKeyDown}
+          className="w-full bg-transparent py-2.5 pl-2.5 pr-2 text-sm font-medium text-slate-800 placeholder:text-slate-500 focus:outline-none disabled:cursor-not-allowed"
+        />
+        <div className="flex items-center pr-2.5 gap-1">
+          {value && !disabled && (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleClear}
+              title="Clear selection"
+              className="rounded-full p-1 text-slate-400 hover:bg-purple-100 hover:text-purple-700 transition-colors"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            disabled={disabled}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              if (disabled) return;
+              if (isOpen) {
+                setIsOpen(false);
+                setSearchQuery("");
+              } else {
+                setIsOpen(true);
+                inputRef.current?.focus();
+              }
+            }}
+            className="rounded-full p-1 text-purple-600 hover:bg-purple-100 transition-colors"
+          >
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 ${
+                isOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+        </div>
+      </div>
+
+      {isOpen && !disabled && (
+        <div className="absolute z-50 mt-1.5 w-full overflow-hidden rounded-xl border-[1.5px] border-purple-400 bg-white shadow-xl shadow-purple-500/15">
+          <div className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
+            {filteredOptions.length === 0 ? (
+              <div className="px-3 py-2.5 text-center text-sm text-slate-400">
+                No matching options found
+              </div>
+            ) : (
+              filteredOptions.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                const isHighlighted = idx === highlightedIndex;
+                return (
+                  <button
+                    key={`${opt.value}-${idx}`}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onClick={() => handleSelect(opt.value)}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                      isSelected
+                        ? "bg-purple-100/80 font-semibold text-purple-800"
+                        : isHighlighted
+                        ? "bg-purple-50 text-purple-700"
+                        : "text-slate-700 hover:bg-purple-50/70"
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {isSelected && (
+                      <Check className="h-4 w-4 shrink-0 text-purple-600" />
+                    )}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 export default function AssignTask() {
@@ -1280,21 +1487,15 @@ export default function AssignTask() {
                     >
                       Department Name *
                     </label>
-                    <select
+                    <SearchableSelect
                       id="department"
                       name="department"
                       value={formData.department}
                       onChange={handleChange}
+                      options={departmentOptions}
+                      placeholder="Select Department"
                       required
-                      className={SELECT_CLASS} style={SELECT_ARROW_STYLE}
-                    >
-                      <option value="">Select Department</option>
-                      {departmentOptions.map((dept, index) => (
-                        <option key={index} value={dept}>
-                          {dept}
-                        </option>
-                      ))}
-                    </select>
+                    />
                     {formData.department && (
                       <p className="text-xs text-purple-600">
                         Tasks will be stored in Checklist sheet
@@ -1310,21 +1511,15 @@ export default function AssignTask() {
                     >
                       Given By
                     </label>
-                    <select
+                    <SearchableSelect
                       id="givenBy"
                       name="givenBy"
                       value={formData.givenBy}
                       onChange={handleChange}
+                      options={givenByOptions}
+                      placeholder="Select Given By"
                       required
-                      className={SELECT_CLASS} style={SELECT_ARROW_STYLE}
-                    >
-                      <option value="">Select Given By</option>
-                      {givenByOptions.map((person, index) => (
-                        <option key={index} value={person}>
-                          {person}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   {/* Doer's Name Dropdown */}
@@ -1335,21 +1530,15 @@ export default function AssignTask() {
                     >
                       Doer's Name
                     </label>
-                    <select
+                    <SearchableSelect
                       id="doer"
                       name="doer"
                       value={formData.doer}
                       onChange={handleChange}
+                      options={doerOptions}
+                      placeholder="Select Doer"
                       required
-                      className={SELECT_CLASS} style={SELECT_ARROW_STYLE}
-                    >
-                      <option value="">Select Doer</option>
-                      {doerOptions.map((doer, index) => (
-                        <option key={index} value={doer}>
-                          {doer}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </div>
 
                   {/* Work Type Dropdown — checklist tasks only */}
@@ -1361,18 +1550,15 @@ export default function AssignTask() {
                     >
                       Work Type *
                     </label>
-                    <select
+                    <SearchableSelect
                       id="workType"
                       name="workType"
                       value={formData.workType}
                       onChange={handleChange}
+                      options={["Task", "Meeting", "Report"]}
+                      placeholder="Select Work Type"
                       required
-                      className={SELECT_CLASS} style={SELECT_ARROW_STYLE}
-                    >
-                      <option value="Task">Task</option>
-                      <option value="Meeting">Meeting</option>
-                      <option value="Report">Report</option>
-                    </select>
+                    />
                   </div>
                   )}
 
@@ -1523,20 +1709,14 @@ export default function AssignTask() {
                       >
                         Frequency
                       </label>
-                      <select
+                      <SearchableSelect
                         id="frequency"
                         name="frequency"
                         value={formData.frequency}
                         onChange={handleChange}
-                        className={SELECT_CLASS} style={SELECT_ARROW_STYLE}
-                      // disabled={selectedTaskType === "delegation"} // Disable for delegation
-                      >
-                        {getFrequencies().map((freq) => (
-                          <option key={freq.value} value={freq.value}>
-                            {freq.label}
-                          </option>
-                        ))}
-                      </select>
+                        options={getFrequencies()}
+                        placeholder="Select Frequency"
+                      />
                       {selectedTaskType === "delegation" && (
                         <p className="text-xs text-purple-600">
                           {/* Delegation tasks can only have One-Time frequency */}
