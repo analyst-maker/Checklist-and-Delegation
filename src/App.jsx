@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { AnimatePresence } from "framer-motion"
 import LoginPage from "./pages/LoginPage"
@@ -167,9 +167,69 @@ function AppRoutes() {
   )
 }
 
+// Requires pressing Back twice within 2 seconds to exit when running as an
+// installed Chrome PWA (standalone display mode), without blocking normal
+// in-app navigation.
+function PwaBackExitGuard() {
+  const [showExitHint, setShowExitHint] = useState(false)
+  const lastBackRef = useRef(0)
+  const timerRef = useRef(null)
+
+  useEffect(() => {
+    const isStandalone =
+      (typeof window !== "undefined" &&
+        window.matchMedia &&
+        window.matchMedia("(display-mode: standalone)").matches) ||
+      window.navigator?.standalone === true
+
+    if (!isStandalone) return
+
+    if (!window.history.state?.__pwaRoot && !window.history.state?.__pwaExitGuard) {
+      window.history.replaceState(
+        { ...(window.history.state || {}), __pwaRoot: true },
+        "",
+        window.location.href
+      )
+      window.history.pushState({ __pwaExitGuard: true }, "", window.location.href)
+    }
+
+    const handlePopState = (event) => {
+      if (event.state?.__pwaRoot) {
+        const now = Date.now()
+        if (now - lastBackRef.current < 2000) {
+          if (timerRef.current) clearTimeout(timerRef.current)
+          setShowExitHint(false)
+          window.history.back()
+          return
+        }
+        lastBackRef.current = now
+        setShowExitHint(true)
+        if (timerRef.current) clearTimeout(timerRef.current)
+        timerRef.current = setTimeout(() => setShowExitHint(false), 2000)
+        window.history.pushState({ __pwaExitGuard: true }, "", window.location.href)
+      }
+    }
+
+    window.addEventListener("popstate", handlePopState)
+    return () => {
+      window.removeEventListener("popstate", handlePopState)
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  if (!showExitHint) return null
+
+  return (
+    <div className="fixed bottom-12 left-1/2 -translate-x-1/2 z-[100] rounded-full bg-slate-900/90 px-4 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-sm pointer-events-none">
+      Press back again to exit
+    </div>
+  )
+}
+
 function App() {
   return (
     <Router>
+      <PwaBackExitGuard />
       <AppRoutes />
     </Router>
   )

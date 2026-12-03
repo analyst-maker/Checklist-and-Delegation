@@ -1573,9 +1573,9 @@ export default function AdminDashboard() {
     <AdminLayout>
       <div className="space-y-3">
         {/* MODIFIED: Updated header section to include profile image */}
-        <div className="flex flex-col justify-between gap-1.5 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight text-slate-700 leading-tight">
+        <div className="flex flex-row items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-lg font-bold tracking-tight text-slate-700 leading-tight truncate">
               CHECKLIST & DELEGATION
             </h2>
             {dataLoadError && (
@@ -1585,8 +1585,8 @@ export default function AdminDashboard() {
               </p>
             )}
           </div>
-          <div className="flex items-center gap-4">
-            <div className="w-[180px]">
+          <div className="flex items-center shrink-0">
+            <div className="w-[138px] sm:w-[180px]">
               <CustomDropdown
                 value={dashboardType}
                 onChange={setDashboardType}
@@ -1601,7 +1601,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className={`grid gap-4 ${dashboardType === "delegation" ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}>
+        <div className={`grid grid-cols-2 gap-2.5 sm:gap-4 ${dashboardType === "delegation" ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}>
           <div
             role="button"
             tabIndex={0}
@@ -1612,26 +1612,25 @@ export default function AdminDashboard() {
                 navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")
               }
             }}
-            className="card-3d-wrapper card-3d-blue cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
-            style={{ padding: "0.6rem 1rem" }}
+            className="card-3d-wrapper card-3d-blue cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4"
           >
-            <div className="flex flex-row items-center justify-between pb-1">
-              <h3 className="text-xs font-bold text-blue-600 tracking-wider uppercase">
+            <div className="flex flex-row items-center justify-between pb-1 gap-1">
+              <h3 className="text-[10px] sm:text-xs font-bold text-blue-600 tracking-wider uppercase truncate">
                 Total Tasks
               </h3>
-              <div className="crystal-orb-3d crystal-orb-blue" style={{ width: "36px", height: "36px" }}>
-                <ListTodo className="h-4 w-4" />
+              <div className="crystal-orb-3d crystal-orb-blue !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
+                <ListTodo className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </div>
             </div>
             <div className="pt-0.5">
-              <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+              <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
-                  <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : (
                   departmentData.totalTasks
                 )}
               </div>
-              <p className="text-slate-400 text-xs mt-1 font-medium">
+              <p className="text-slate-400 text-[11px] sm:text-xs mt-0.5 sm:mt-1 font-medium line-clamp-1">
                 {dashboardType === "delegation"
                   ? `${isAdminUser()
                     ? "All tasks in delegation sheet"
@@ -1655,30 +1654,29 @@ export default function AdminDashboard() {
                 navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")
               }
             }}
-            className="card-3d-wrapper card-3d-emerald cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
-            style={{ padding: "0.6rem 1rem" }}
+            className="card-3d-wrapper card-3d-emerald cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4"
           >
-            <div className="flex flex-row items-center justify-between pb-1">
-              <h3 className="text-xs font-bold text-emerald-600 tracking-wider uppercase">
+            <div className="flex flex-row items-center justify-between pb-1 gap-1">
+              <h3 className="text-[10px] sm:text-xs font-bold text-emerald-600 tracking-wider uppercase truncate">
                 {dashboardType === "delegation"
                   ? "Completed Once"
                   : "Completed Tasks"}
               </h3>
-              <div className="crystal-orb-3d crystal-orb-emerald" style={{ width: "36px", height: "36px" }}>
-                <CheckCircle2 className="h-4 w-4" />
+              <div className="crystal-orb-3d crystal-orb-emerald !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
+                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               </div>
             </div>
             <div className="pt-0.5">
-              <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+              <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
-                  <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : dashboardType === "delegation" ? (
                   departmentData.completedRatingOne
                 ) : (
                   departmentData.completedTasks
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-1 font-medium">
+              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium line-clamp-1">
                 {dashboardType === "delegation"
                   ? "Tasks completed once"
                   : "Total completed till date"}
@@ -1696,34 +1694,33 @@ export default function AdminDashboard() {
                 navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/pending-report")
               }
             }}
-            className="card-3d-wrapper card-3d-amber cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
-            style={{ padding: "0.6rem 1rem" }}
+            className={`card-3d-wrapper card-3d-amber cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4 ${dashboardType !== "delegation" ? "col-span-2 md:col-span-1" : ""}`}
           >
-            <div className="flex flex-row items-center justify-between pb-1">
-              <h3 className="text-xs font-bold text-amber-600 tracking-wider uppercase">
+            <div className="flex flex-row items-center justify-between pb-1 gap-1">
+              <h3 className="text-[10px] sm:text-xs font-bold text-amber-600 tracking-wider uppercase truncate">
                 {dashboardType === "delegation"
                   ? "Completed Twice"
                   : "Pending Tasks"}
               </h3>
-              <div className="crystal-orb-3d crystal-orb-amber" style={{ width: "36px", height: "36px" }}>
+              <div className="crystal-orb-3d crystal-orb-amber !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
                 {dashboardType === "delegation" ? (
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 ) : (
-                  <Clock className="h-4 w-4" />
+                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 )}
               </div>
             </div>
             <div className="pt-0.5">
-              <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+              <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
-                  <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : dashboardType === "delegation" ? (
                   departmentData.completedRatingTwo
                 ) : (
                   departmentData.pendingTasks
                 )}
               </div>
-              <p className="text-xs text-slate-400 mt-1 font-medium">
+              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium line-clamp-1">
                 {dashboardType === "delegation"
                   ? "Tasks completed twice"
                   : "Including today + overdue"}
@@ -1742,26 +1739,25 @@ export default function AdminDashboard() {
                   navigate("/dashboard/delegation")
                 }
               }}
-              className="card-3d-wrapper card-3d-rose cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200"
-              style={{ padding: "0.6rem 1rem" }}
+              className="card-3d-wrapper card-3d-rose cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4"
             >
-              <div className="flex flex-row items-center justify-between pb-1">
-                <h3 className="text-xs font-bold text-rose-600 tracking-wider uppercase">
+              <div className="flex flex-row items-center justify-between pb-1 gap-1">
+                <h3 className="text-[10px] sm:text-xs font-bold text-rose-600 tracking-wider uppercase truncate">
                   Completed 3+ Times
                 </h3>
-                <div className="crystal-orb-3d crystal-orb-rose" style={{ width: "36px", height: "36px" }}>
-                  <CheckCircle2 className="h-4 w-4" />
+                <div className="crystal-orb-3d crystal-orb-rose !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
+                  <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </div>
               </div>
               <div className="pt-0.5">
-                <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+                <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                   {isLoading ? (
-                    <span className="text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                    <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                   ) : (
                     departmentData.completedRatingThreePlus
                   )}
                 </div>
-                <p className="text-xs text-slate-400 mt-1 font-medium">
+                <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium line-clamp-1">
                   Tasks completed 3+ times
                 </p>
               </div>
@@ -1792,14 +1788,14 @@ export default function AdminDashboard() {
             </button>
           </div>
 
-          <div className="p-4">
-            <div className="flex flex-col gap-4 md:flex-row mb-4">
-              <div className="flex-1 space-y-2">
+          <div className="p-3 sm:p-4">
+            <div className="flex flex-col gap-2.5 sm:gap-4 md:flex-row mb-3 sm:mb-4">
+              <div className="flex-1 space-y-1.5 sm:space-y-2">
                 <label
                   htmlFor="search"
-                  className="flex items-center text-purple-700 font-semibold text-sm"
+                  className="flex items-center text-purple-700 font-semibold text-xs sm:text-sm"
                 >
-                  <Search className="h-4 w-4 mr-2 text-purple-600" />
+                  <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 text-purple-600" />
                   Search Tasks
                 </label>
                 <div className="relative">
@@ -1808,19 +1804,19 @@ export default function AdminDashboard() {
                     placeholder="Search by task title or ID"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 rounded-full bg-slate-100 hover:bg-slate-200/70 focus:bg-white text-slate-800 font-medium placeholder:text-slate-500 border-2 border-slate-300 hover:border-slate-400 shadow-sm focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500/30 transition-all duration-200"
+                    className="w-full pl-10 sm:pl-11 pr-4 py-2 sm:py-3 text-sm rounded-full bg-slate-100 hover:bg-slate-200/70 focus:bg-white text-slate-800 font-medium placeholder:text-slate-500 border-2 border-slate-300 hover:border-slate-400 shadow-sm focus:border-purple-600 focus:outline-none focus:ring-2 focus:ring-purple-500/30 transition-all duration-200"
                   />
                   <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                    <Search className="h-5 w-5 text-slate-500" />
+                    <Search className="h-4 w-4 sm:h-5 sm:w-5 text-slate-500" />
                   </div>
                 </div>
               </div>
-              <div className="space-y-2 md:w-[200px]">
+              <div className="space-y-1.5 sm:space-y-2 md:w-[200px]">
                 <label
                   htmlFor="staff-filter"
-                  className="flex items-center text-purple-700 font-semibold text-sm"
+                  className="flex items-center text-purple-700 font-semibold text-xs sm:text-sm"
                 >
-                  <Filter className="h-4 w-4 mr-2 text-purple-600" />
+                  <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 text-purple-600" />
                   Filter by Staff
                 </label>
                 <CustomDropdown

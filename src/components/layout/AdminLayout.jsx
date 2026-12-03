@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { CheckSquare, ClipboardList, Home, LogOut, Menu, Database, ChevronDown, ChevronRight, Zap, FileText, X, Play, Pause, KeyRound, Video, Settings, User, Edit3, Upload } from 'lucide-react'
+import { CheckSquare, ClipboardList, Home, LogOut, Menu, Database, ChevronDown, ChevronRight, Zap, FileText, X, Play, Pause, KeyRound, Video, Settings, User, Edit3, Upload, RefreshCw } from 'lucide-react'
 
 import { motion, AnimatePresence } from "framer-motion"
 import { supabase } from "../../lib/supabaseClient"
@@ -56,6 +56,49 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
   const [showImageViewModal, setShowImageViewModal] = useState(false)
   const [selectedFile, setSelectedFile] = useState(null)
   const [uploadingImage, setUploadingImage] = useState(false)
+
+  // Pull-to-refresh state & refs for mobile/PWA
+  const mainRef = useRef(null)
+  const pullStartYRef = useRef(null)
+  const isPullingRef = useRef(false)
+  const [pullDistance, setPullDistance] = useState(0)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const PULL_THRESHOLD = 70
+
+  const handleTouchStart = (e) => {
+    if (isRefreshing || e.touches.length !== 1) return
+    if (!mainRef.current || mainRef.current.scrollTop > 0) return
+    let el = e.target
+    while (el && el !== mainRef.current) {
+      if (el.scrollTop > 0) return
+      el = el.parentElement
+    }
+    pullStartYRef.current = e.touches[0].clientY
+    isPullingRef.current = false
+  }
+
+  const handleTouchMove = (e) => {
+    if (pullStartYRef.current === null || isRefreshing || e.touches.length !== 1) return
+    const delta = e.touches[0].clientY - pullStartYRef.current
+    if (delta > 6) {
+      isPullingRef.current = true
+      setPullDistance(Math.min(delta * 0.5, 110))
+    } else if (delta < -5 && !isPullingRef.current) {
+      pullStartYRef.current = null
+    }
+  }
+
+  const handleTouchEnd = () => {
+    if (isPullingRef.current && pullDistance >= PULL_THRESHOLD) {
+      setIsRefreshing(true)
+      setPullDistance(52)
+      window.location.reload()
+    } else {
+      setPullDistance(0)
+    }
+    pullStartYRef.current = null
+    isPullingRef.current = false
+  }
 
 
   // Check authentication on component mount
@@ -591,16 +634,6 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
         </div>
       </aside>
 
-      {/* Mobile menu button */}
-      <button
-        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        className="md:hidden absolute left-4 top-[22px] z-50 text-slate-600 p-2 rounded-xl hover:bg-white/60 transition-all duration-200"
-        style={{ backdropFilter: 'blur(10px)' }}
-      >
-        <Menu className="h-5 w-5" />
-        <span className="sr-only">Toggle menu</span>
-      </button>
-
       {/* Mobile sidebar */}
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -969,7 +1002,14 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
       {/* Main content */}
       <div className="flex flex-1 flex-col overflow-hidden">
         <header className="flex min-h-11 items-center justify-between gap-2 px-3 sm:px-4 md:px-6 m-2 mb-0 rounded-2xl shadow-sm py-1.5" style={{ background: 'rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255,255,255,0.5)' }}>
-          <div className="flex md:hidden w-8 shrink-0"></div>
+          <button
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="md:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-white/60 transition-all duration-200"
+            aria-label="Toggle menu"
+          >
+            <Menu className="h-5 w-5" />
+            <span className="sr-only">Toggle menu</span>
+          </button>
           <h1 className="flex min-w-0 flex-1 items-center gap-2 text-sm md:text-lg font-bold">
             <span className="min-w-0 truncate text-slate-700">
               {(() => {
@@ -1055,7 +1095,40 @@ export default function AdminLayout({ children, darkMode, toggleDarkMode }) {
           </button>
           */}
         </header>
-        <main className="flex-1 overflow-y-auto px-4 py-3 md:px-6 md:py-4">
+        <main
+          ref={mainRef}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          className="flex-1 overflow-y-auto px-4 py-3 md:px-6 md:py-4 relative"
+          style={{ overscrollBehaviorY: "contain" }}
+        >
+          {(pullDistance > 0 || isRefreshing) && (
+            <div
+              className="flex items-center justify-center overflow-hidden transition-all duration-150"
+              style={{ height: `${pullDistance}px` }}
+            >
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3.5 py-1.5 text-xs font-semibold text-purple-700 shadow-md border border-purple-200">
+                <RefreshCw
+                  className={`h-3.5 w-3.5 text-purple-600 ${
+                    isRefreshing ? "animate-spin" : ""
+                  }`}
+                  style={
+                    !isRefreshing
+                      ? { transform: `rotate(${Math.min(pullDistance * 3, 270)}deg)` }
+                      : undefined
+                  }
+                />
+                <span>
+                  {isRefreshing
+                    ? "Refreshing..."
+                    : pullDistance >= PULL_THRESHOLD
+                    ? "Release to refresh"
+                    : "Pull down to refresh"}
+                </span>
+              </div>
+            </div>
+          )}
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, scale: 0.985 }}

@@ -428,13 +428,13 @@ export default function PendingReport() {
           </select>
 
           {/* Date Range Filter */}
-          <div className="flex items-center gap-2 rounded-xl bg-white border-2 border-slate-200 px-3 py-1.5 shadow-sm">
+          <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 rounded-xl bg-white border-2 border-slate-200 px-3 py-1.5 shadow-sm">
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               title="From date"
-              className="text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+              className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
             />
             <span className="text-slate-400 text-xs font-bold">→</span>
             <input
@@ -442,7 +442,7 @@ export default function PendingReport() {
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               title="To date"
-              className="text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
+              className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
             />
           </div>
 
@@ -526,18 +526,18 @@ export default function PendingReport() {
                   {/* severity rail */}
                   <span className="absolute left-0 top-0 bottom-0 w-1.5" style={{ background: accent.bar }} />
 
-                  <div className="flex items-center gap-3 pl-5 pr-4 py-1.5">
+                  <div className="flex items-center gap-2 sm:gap-3 pl-3.5 sm:pl-5 pr-2.5 sm:pr-4 py-2 sm:py-1.5">
                     <button
                       onClick={() => setExpandedDoer(isOpen ? null : doer.name)}
-                      className="flex flex-1 items-center gap-4 text-left min-w-0"
+                      className="flex flex-1 items-center gap-2.5 sm:gap-4 text-left min-w-0"
                     >
-                      <span className="shrink-0 w-6 text-center text-sm font-extrabold text-slate-400 tabular-nums">
+                      <span className="shrink-0 w-5 sm:w-6 text-center text-xs sm:text-sm font-extrabold text-slate-400 tabular-nums">
                         {index + 1}
                       </span>
 
                       <div className="relative shrink-0">
                         <div
-                          className="h-9 w-9 rounded-xl flex items-center justify-center font-extrabold text-sm uppercase text-white"
+                          className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl flex items-center justify-center font-extrabold text-xs sm:text-sm uppercase text-white"
                           style={{
                             background: "linear-gradient(135deg,#7c3aed,#4f46e5)",
                             boxShadow: "0 8px 18px -6px " + accent.ring + ", inset 0 1px 2px rgba(255,255,255,0.45)",
@@ -547,11 +547,11 @@ export default function PendingReport() {
                         </div>
                       </div>
 
-                      <div className="min-w-0 flex-1 flex items-center gap-3">
-                        <p className="text-base font-extrabold text-slate-800 truncate shrink-0">
+                      <div className="min-w-0 flex-1 flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+                        <p className="w-full sm:w-auto text-sm sm:text-base font-extrabold text-slate-800 truncate">
                           {doer.name}
                         </p>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-700 ring-1 ring-amber-200/70 shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-amber-100 text-amber-700 ring-1 ring-amber-200/70 shrink-0">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                           {total} Pending
                         </span>
@@ -583,7 +583,7 @@ export default function PendingReport() {
                     <button
                       onClick={() => downloadDoerPdf(doer)}
                       title={`Download ${doer.name} pending report`}
-                      className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-white text-xs font-bold shrink-0 transition-all hover:brightness-110 active:scale-95"
+                      className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-2.5 rounded-xl text-white text-xs font-bold shrink-0 transition-all hover:brightness-110 active:scale-95"
                       style={{
                         background: "linear-gradient(135deg,#7c3aed,#6366f1)",
                         boxShadow: "0 6px 14px -5px rgba(124,58,237,0.55)",

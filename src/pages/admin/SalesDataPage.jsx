@@ -1720,18 +1720,18 @@ function AccountDataPage() {
     );
 
     return (
-      <div className="p-4 border-b border-purple-100 bg-gray-50">
-        <div className="flex flex-wrap items-center justify-center gap-4">
+      <div className="p-3 sm:p-4 border-b border-purple-100 bg-gray-50">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center sm:justify-center gap-3 sm:gap-4">
           {/* Status Filter (Only on Active Tasks page) */}
           {!showHistory && (
             <div className="flex flex-col">
-              <label className="text-sm font-medium text-purple-700 mb-1">
+              <label className="text-xs sm:text-sm font-medium text-purple-700 mb-1">
                 Filter by Status:
               </label>
               <select
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
-                className="bg-white border-2 border-purple-300 rounded-xl px-4 py-2 text-sm min-w-[140px] focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
+                className="bg-white border-2 border-purple-300 rounded-xl px-3 sm:px-4 py-2 text-sm w-full sm:w-auto sm:min-w-[140px] focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
               >
                 <option value="">All Status</option>
                 <option value="Pending">Pending (Today Only)</option>
@@ -1742,7 +1742,7 @@ function AccountDataPage() {
 
           {/* Work Type Filter */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-purple-700 mb-1">
+            <label className="text-xs sm:text-sm font-medium text-purple-700 mb-1">
               Filter by Work Type:
             </label>
             <div className="flex flex-wrap items-center gap-2">
@@ -1784,7 +1784,7 @@ function AccountDataPage() {
           {/* Name/Member Filter with Search Dropdown */}
           {getFilteredMembersList().length > 0 && (
             <div className="flex flex-col relative">
-              <label className="text-sm font-medium text-purple-700 mb-1">
+              <label className="text-xs sm:text-sm font-medium text-purple-700 mb-1">
                 Filter by Member:
               </label>
               <div className="relative">
@@ -1800,7 +1800,7 @@ function AccountDataPage() {
                     value={nameSearchTerm}
                     onChange={(e) => setNameSearchTerm(e.target.value)}
                     onClick={() => setIsDropdownOpen(true)}
-                    className="bg-white border-2 border-purple-300 rounded-xl pl-8 pr-4 py-2 text-sm w-[200px] focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-text placeholder-gray-500"
+                    className="bg-white border-2 border-purple-300 rounded-xl pl-8 pr-4 py-2 text-sm w-full sm:w-[200px] focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-text placeholder-gray-500"
                   />
                 </div>
 
@@ -1854,14 +1854,14 @@ function AccountDataPage() {
 
           {/* Date Range Filter */}
           <div className="flex flex-col">
-            <label className="text-sm font-medium text-purple-700 mb-1">
+            <label className="text-xs sm:text-sm font-medium text-purple-700 mb-1">
               Filter by Date Range:
             </label>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+              <div className="flex flex-col sm:flex-row sm:items-center min-w-0">
                 <label
                   htmlFor="start-date"
-                  className="text-sm text-gray-700 mr-1"
+                  className="text-xs sm:text-sm text-gray-700 mb-0.5 sm:mb-0 sm:mr-1"
                 >
                   From
                 </label>
@@ -1870,13 +1870,13 @@ function AccountDataPage() {
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
+                  className="bg-white border-2 border-purple-300 rounded-xl px-2 sm:px-3 py-1.5 text-xs sm:text-sm w-full min-w-0 focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
                 />
               </div>
-              <div className="flex items-center">
+              <div className="flex flex-col sm:flex-row sm:items-center min-w-0">
                 <label
                   htmlFor="end-date"
-                  className="text-sm text-gray-700 mr-1"
+                  className="text-xs sm:text-sm text-gray-700 mb-0.5 sm:mb-0 sm:mr-1"
                 >
                   To
                 </label>
@@ -1885,7 +1885,7 @@ function AccountDataPage() {
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
+                  className="bg-white border-2 border-purple-300 rounded-xl px-2 sm:px-3 py-1.5 text-xs sm:text-sm w-full min-w-0 focus:outline-none focus:ring-2 focus:ring-purple-400 shadow-[0_4px_10px_rgba(168,85,247,0.2)] transition-all cursor-pointer"
                 />
               </div>
             </div>
@@ -2024,9 +2024,9 @@ function AccountDataPage() {
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <h1 className="text-2xl font-bold tracking-tight text-purple-700">
+      <div className="space-y-3 sm:space-y-6">
+        <div className="flex flex-col justify-between gap-3 sm:gap-4 sm:flex-row sm:items-center">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-purple-700">
             {showHistory
               ? CONFIG.PAGE_CONFIG.historyTitle
               : CONFIG.PAGE_CONFIG.title}
@@ -2047,48 +2047,48 @@ function AccountDataPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-row sm:flex-wrap items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto">
             {/* Refresh Button */}
             <button
               onClick={() => window.location.reload()}
-              className="flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium w-full sm:min-w-[100px] sm:w-auto group"
+              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[100px] sm:w-auto group"
               title="Hard Refresh"
             >
-              <RefreshCw className="h-4 w-4 mr-2 group-hover:animate-spin" />
+              <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 group-hover:animate-spin" />
               Refresh
             </button>
 
             {/* Filters Button */}
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium w-full sm:min-w-[100px] sm:w-auto"
+              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[100px] sm:w-auto"
             >
-              <Filter className="h-4 w-4 mr-2" />
+              <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
               Filters
             </button>
 
             {/* Export Button */}
             <button
               onClick={() => setShowExportModal(true)}
-              className="flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium w-full sm:min-w-[100px] sm:w-auto"
+              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[100px] sm:w-auto"
             >
-              <Download className="h-4 w-4 mr-2" />
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
               Export
             </button>
 
             {/* History Toggle Button */}
             <button
               onClick={toggleHistory}
-              className="flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium w-full sm:min-w-[140px] sm:w-auto"
+              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[140px] sm:w-auto"
             >
               {showHistory ? (
                 <>
-                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   Back to Tasks
                 </>
               ) : (
                 <>
-                  <History className="h-4 w-4 mr-2" />
+                  <History className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                   History
                 </>
               )}
@@ -2099,7 +2099,7 @@ function AccountDataPage() {
               <button
                 onClick={handleMarkMultipleDone}
                 disabled={markingAsDone}
-                className="flex items-center justify-center py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-200 shadow-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed w-full sm:min-w-[140px] sm:w-auto"
+                className="col-span-2 sm:col-span-1 flex items-center justify-center py-2 px-4 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-all duration-200 shadow-md text-xs sm:text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed w-full sm:min-w-[140px] sm:w-auto"
               >
                 {markingAsDone ? (
                   <span className="flex items-center">
@@ -2131,7 +2131,7 @@ function AccountDataPage() {
                 <button
                   onClick={handleSubmit}
                   disabled={selectedItemsCount === 0 || isSubmitting}
-                  className="flex items-center justify-center py-2 px-6 gradient-bg text-white rounded-lg hover:shadow-lg transition-all duration-200 shadow-md text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95 w-full sm:min-w-[140px] sm:w-auto"
+                  className="col-span-2 sm:col-span-1 flex items-center justify-center py-2 px-6 gradient-bg text-white rounded-lg hover:shadow-lg transition-all duration-200 shadow-md text-xs sm:text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95 w-full sm:min-w-[140px] sm:w-auto"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center">
@@ -2168,7 +2168,7 @@ function AccountDataPage() {
         </div>
 
         {/* Quick Work Type Radio Filter */}
-        <div className="flex flex-wrap items-center gap-2 bg-white/80 backdrop-blur-sm border border-purple-100 rounded-xl px-4 py-2.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-white/80 backdrop-blur-sm border border-purple-100 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 shadow-sm">
           <span className="text-xs font-semibold text-purple-700 mr-1">Work Type:</span>
           {[
             { value: "", label: "All" },
@@ -2320,7 +2320,7 @@ function AccountDataPage() {
                 </div>
               </div>
               {/* History Table */}
-              <div className="overflow-x-auto sticky top-0 max-h-[calc(100vh-300px)] overflow-y-auto">
+              <div className="overflow-x-auto sticky top-0 max-h-[65vh] sm:max-h-[calc(100vh-300px)] overflow-y-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50 sticky top-0 z-10">
                     <tr>
@@ -2734,7 +2734,7 @@ function AccountDataPage() {
           ) : (
             <>
               {/* Desktop Table View */}
-              <div className="overflow-x-auto sticky top-0 max-h-[calc(100vh-250px)] overflow-y-auto">
+              <div className="overflow-x-auto sticky top-0 max-h-[65vh] sm:max-h-[calc(100vh-250px)] overflow-y-auto">
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50 sticky top-0 z-40">
                     <tr>
