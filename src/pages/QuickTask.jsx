@@ -466,7 +466,10 @@ export default function QuickTask() {
     }, 3500);
   }, []);
 
+  const isAdmin = (userRole || sessionStorage.getItem('role') || 'user').toLowerCase().trim() === 'admin';
+
   const openEditModal = useCallback((task) => {
+    if (!isAdmin) return;
     setEditingTask(task);
     setEditForm({
       Department: task.Department || "",
@@ -483,7 +486,7 @@ export default function QuickTask() {
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    if (!editingTask || savingEdit) return;
+    if (!isAdmin || !editingTask || savingEdit) return;
     const taskId = editingTask["Task ID"];
     if (taskId === undefined || taskId === null || taskId === "") {
       showToastMessage("error", "Cannot update task: missing Task ID.");
@@ -544,7 +547,7 @@ export default function QuickTask() {
   };
 
   const handleConfirmDelete = async () => {
-    if (!deletingTask || deletingInProgress) return;
+    if (!isAdmin || !deletingTask || deletingInProgress) return;
     const taskId = deletingTask["Task ID"];
     if (taskId === undefined || taskId === null || taskId === "") {
       showToastMessage("error", "Cannot delete task: missing Task ID.");
@@ -874,7 +877,7 @@ export default function QuickTask() {
                         { key: "Frequency", label: "Frequency" },
                         { key: "Reminders", label: "Reminders" },
                         { key: "Attachment", label: "Attachment" },
-                        { key: null, label: "Actions" },
+                        ...(isAdmin ? [{ key: null, label: "Actions" }] : []),
                       ].map((column) => (
                         <th
                           key={column.label}
@@ -903,7 +906,7 @@ export default function QuickTask() {
                   <tbody className="bg-white divide-y divide-gray-200">
                     {loading ? (
                       <tr>
-                        <td colSpan={10} className="px-6 py-12 text-center">
+                        <td colSpan={isAdmin ? 10 : 9} className="px-6 py-12 text-center">
                           <div className="flex justify-center">
                             <div className="luxury-loader-card">
                               <div className="luxury-spinner-box">
@@ -973,32 +976,34 @@ export default function QuickTask() {
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {task.Attachment || "—"}
                           </td>
-                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(task)}
-                                title="Edit task"
-                                className="p-1.5 rounded-md text-purple-600 hover:bg-purple-50 hover:text-purple-800 transition-colors"
-                              >
-                                <Pencil size={16} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setDeletingTask(task)}
-                                title="Delete task"
-                                className="p-1.5 rounded-md text-red-600 hover:bg-red-50 hover:text-red-800 transition-colors"
-                              >
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
-                          </td>
+                          {isAdmin && (
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(task)}
+                                  title="Edit task"
+                                  className="p-1.5 rounded-md text-purple-600 hover:bg-purple-50 hover:text-purple-800 transition-colors"
+                                >
+                                  <Pencil size={16} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDeletingTask(task)}
+                                  title="Delete task"
+                                  className="p-1.5 rounded-md text-red-600 hover:bg-red-50 hover:text-red-800 transition-colors"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))
                     ) : (
                       <tr>
                         <td
-                          colSpan={10}
+                          colSpan={isAdmin ? 10 : 9}
                           className="px-6 py-4 text-center text-gray-500"
                         >
                           {searchTerm || nameFilter || freqFilter
@@ -1138,7 +1143,7 @@ export default function QuickTask() {
       )}
 
       {/* Edit Unique Task Modal */}
-      {editingTask && (
+      {isAdmin && editingTask && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-xl border border-purple-200 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between px-6 py-4 border-b border-purple-100 bg-gradient-to-r from-purple-50 to-pink-50">
@@ -1321,7 +1326,7 @@ export default function QuickTask() {
       )}
 
       {/* Delete Confirmation Modal */}
-      {deletingTask && (
+      {isAdmin && deletingTask && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-xl shadow-xl border border-red-200 w-full max-w-md overflow-hidden">
             <div className="px-6 py-4 bg-red-50 border-b border-red-100 flex items-center justify-between">

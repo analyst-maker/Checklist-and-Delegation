@@ -159,7 +159,36 @@ const getWorkTypeColor = (workType) => {
 };
 
 
-const getSubmissionStatus = (actualDate, delayColumn, leaveColumn) => {
+// Parse "DD/MM/YYYY[ HH:MM[:SS]]" into a comparable minute-precision timestamp.
+const parseDateTimeToMs = (value) => {
+  const dateObj = parseDateFromDDMMYYYY(value)
+  if (!dateObj) return null
+  const mins = getMinutesOfDay(value)
+  return new Date(
+    dateObj.getFullYear(),
+    dateObj.getMonth(),
+    dateObj.getDate(),
+    Math.floor(mins / 60),
+    mins % 60,
+    0,
+    0
+  ).getTime()
+}
+
+// Format Actual Date & Time strictly as DD/MM/YYYY and HH:mm (24-hour).
+const formatActualDateTimeParts = (value) => {
+  const raw = String(value || "").trim()
+  if (!raw) return { date: "", time: "" }
+  const spaceIdx = raw.indexOf(" ")
+  if (spaceIdx === -1) return { date: raw, time: "" }
+  const datePart = raw.slice(0, spaceIdx)
+  const timeParts = raw.slice(spaceIdx + 1).trim().split(":")
+  const hh = timeParts[0] ? timeParts[0].padStart(2, "0") : "00"
+  const mm = timeParts[1] ? timeParts[1].padStart(2, "0") : "00"
+  return { date: datePart, time: `${hh}:${mm}` }
+}
+
+const getSubmissionStatus = (actualDate, delayColumn, leaveColumn, taskStartDate) => {
   if (isLeaveStatus(leaveColumn)) {
     return { status: 'Leave', color: 'red' }
   }
@@ -167,9 +196,15 @@ const getSubmissionStatus = (actualDate, delayColumn, leaveColumn) => {
   const actualNotNull = !isEmpty(actualDate)
   const delayNotNull = !isEmpty(delayColumn)
 
-  if (actualNotNull && delayNotNull) {
-    return { status: 'Submitted', color: 'green' }
-  } else if (actualNotNull && !delayNotNull) {
+  if (actualNotNull) {
+    const actualMs = parseDateTimeToMs(actualDate)
+    const scheduledMs = parseDateTimeToMs(taskStartDate)
+    if (actualMs !== null && scheduledMs !== null && actualMs > scheduledMs) {
+      return { status: 'Delay', color: 'red' }
+    }
+    if (delayNotNull) {
+      return { status: 'Delay', color: 'red' }
+    }
     return { status: 'On time', color: 'green' }
   } else {
     return { status: '—', color: 'gray' }
@@ -539,13 +574,26 @@ function AccountDataPage() {
   // Parse Google Sheets date-time to handle DD/MM/YYYY HH:MM:SS format
   const parseGoogleSheetsDateTime = (dateTimeStr) => {
     if (!dateTimeStr) return ""
-    // If already in DD/MM/YYYY HH:MM:SS format, return as is
-    if (typeof dateTimeStr === "string" && dateTimeStr.match(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2}$/)) {
-      return dateTimeStr
-    }
-    // If in DD/MM/YYYY format (without time), return as is
-    if (typeof dateTimeStr === "string" && dateTimeStr.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
-      return dateTimeStr
+    // Handle DD/MM/YYYY or D/M/YYYY (with optional comma and 12h am/pm or 24h time)
+    if (typeof dateTimeStr === "string") {
+      const dmyMatch = dateTimeStr
+        .trim()
+        .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?)?$/i)
+      if (dmyMatch) {
+        const day = dmyMatch[1].padStart(2, "0")
+        const month = dmyMatch[2].padStart(2, "0")
+        const year = dmyMatch[3]
+        if (dmyMatch[4] !== undefined && dmyMatch[5] !== undefined) {
+          let hours = Number.parseInt(dmyMatch[4], 10)
+          const minutes = dmyMatch[5].padStart(2, "0")
+          const seconds = (dmyMatch[6] || "00").padStart(2, "0")
+          const meridiem = dmyMatch[7] ? dmyMatch[7].toLowerCase() : null
+          if (meridiem === "pm" && hours < 12) hours += 12
+          if (meridiem === "am" && hours === 12) hours = 0
+          return `${day}/${month}/${year} ${String(hours).padStart(2, "0")}:${minutes}:${seconds}`
+        }
+        return `${day}/${month}/${year}`
+      }
     }
     // Handle Google Sheets Date(year,month,day) format
     if (typeof dateTimeStr === "string" && dateTimeStr.startsWith("Date(")) {
@@ -974,7 +1022,7 @@ function AccountDataPage() {
           if (selectedStatus === "Leave") {
             matchesStatus = isLeaveStatus(item["col16"]);
           } else {
-            const submissionStatus = getSubmissionStatus(item["col10"], item["col11"], item["col16"]);
+            const submissionStatus = getSubmissionStatus(item["col10"], item["col11"], item["col16"], item["col6"]);
             if (selectedStatus === "Done") {
               matchesStatus = submissionStatus.status === "On time" || submissionStatus.status === "Late Submitted";
             } else if (selectedStatus === "Pending") {
@@ -1621,8 +1669,8 @@ function AccountDataPage() {
     setIsSubmitting(true);
     try {
       const now = new Date();
-      const currentTimestamp = now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
-      const todayFormatted = formatDateToDDMMYYYY(now);
+      const currentTimestamp = formatDateTimeToDDMMYYYY(now);
+      const todayFormatted = formatDateTimeToDDMMYYYY(now);
 
       const imageUrlMap = {};
 
@@ -2424,7 +2472,8 @@ function AccountDataPage() {
                           const submissionStatus = getSubmissionStatus(
                             history["col10"],
                             history["col11"],
-                            history["col16"]
+                            history["col16"],
+                            history["col6"]
                           );
                           return (
                             <tr key={history._id} className="hover:bg-gray-50">
@@ -2600,11 +2649,13 @@ function AccountDataPage() {
                                   {history["col10"] ? (
                                     <div>
                                       <div className="font-medium break-words">
-                                        {splitDateTime(history["col10"]).date}
+                                        {formatActualDateTimeParts(history["col10"]).date}
                                       </div>
-                                      <div className="text-xs font-semibold text-green-700 break-words">
-                                        {splitDateTime(history["col10"]).time}
-                                      </div>
+                                      {formatActualDateTimeParts(history["col10"]).time && (
+                                        <div className="text-xs font-semibold text-green-700 break-words">
+                                          {formatActualDateTimeParts(history["col10"]).time}
+                                        </div>
+                                      )}
                                     </div>
                                   ) : (
                                     "—"
