@@ -84,32 +84,38 @@ export default function PendingReport() {
     try {
       const table = source === "delegation" ? "Delegation" : "Checklist"
 
-      // Pending == "Actual" is blank. Covers both NULL and an empty string so a
-      // row written as '' is not silently dropped.
-      let query = supabase.from(table).select("*").or("Actual.is.null,Actual.eq.")
-      if (userRole !== "admin" && username) {
-        query = query.ilike("Name", username.trim())
+      // Fetch all tasks (both pending and completed) in 1000-row pages so the
+      // bar can show pending vs total tasks accurately for any selected date.
+      let allRows = []
+      let from = 0
+      const pageSize = 1000
+      while (true) {
+        let query = supabase.from(table).select("*")
+        if (userRole !== "admin" && username) {
+          query = query.ilike("Name", username.trim())
+        }
+        const { data, error: sbError } = await query
+          .order("Task ID", { ascending: false })
+          .range(from, from + pageSize - 1)
+        if (sbError) throw sbError
+        if (!data || data.length === 0) break
+        allRows = allRows.concat(data)
+        if (data.length < pageSize) break
+        from += pageSize
       }
-
-      const { data, error: sbError } = await query
-        .order("Task ID", { ascending: false })
-        .limit(5000)
-      if (sbError) throw sbError
 
       const today = new Date()
       today.setHours(0, 0, 0, 0)
 
-      const mapped = (data || [])
+      const mapped = allRows
         .map((r) => {
-          // Pending == "Actual" is blank. Nothing else disqualifies a row.
-          if (!isEmpty(r["Actual"])) return null
-
           const name = (r["Name"] || "").trim()
           if (!name) return null
 
+          const isPending = isEmpty(r["Actual"])
           const startDateStr = r["Task Start Date"] || r["Task Start date"] || ""
           const startDate = parseDate(String(startDateStr))
-          const isOverdue = startDate ? startDate.getTime() < today.getTime() : false
+          const isOverdue = isPending && startDate ? startDate.getTime() < today.getTime() : false
 
           return {
             id: String(r["Task ID"] ?? ""),
@@ -122,6 +128,7 @@ export default function PendingReport() {
             startDateStr: String(startDateStr).split(" ")[0] || "",
             startDate,
             frequency: r["Freq"] || r["Frequency"] || "",
+            isPending,
             isOverdue,
           }
         })
@@ -157,12 +164,15 @@ export default function PendingReport() {
   // Group the pending tasks by doer, newest-overdue first.
   const doers = useMemo(() => {
     // HTML date inputs give YYYY-MM-DD.
+    // If only From date is chosen (e.g. today), filter to that exact day.
     const rangeStart = startDate
       ? (() => { const p = startDate.split("-"); const d = new Date(p[0], p[1] - 1, p[2]); d.setHours(0, 0, 0, 0); return d })()
       : null
     const rangeEnd = endDate
       ? (() => { const p = endDate.split("-"); const d = new Date(p[0], p[1] - 1, p[2]); d.setHours(23, 59, 59, 999); return d })()
-      : null
+      : rangeStart
+        ? (() => { const d = new Date(rangeStart); d.setHours(23, 59, 59, 999); return d })()
+        : null
 
     const filtered = tasks.filter((t) => {
       if (workTypeFilter && (t.workType || "Task") !== workTypeFilter) return false
@@ -185,14 +195,18 @@ export default function PendingReport() {
     filtered.forEach((t) => {
       const key = normalizeNameKey(t.name)
       if (!map.has(key)) {
-        map.set(key, { name: t.name.trim().replace(/\s+/g, " "), tasks: [], overdue: 0 })
+        map.set(key, { name: t.name.trim().replace(/\s+/g, " "), tasks: [], totalCount: 0, overdue: 0 })
       }
       const entry = map.get(key)
-      entry.tasks.push(t)
-      if (t.isOverdue) entry.overdue += 1
+      entry.totalCount += 1
+      if (t.isPending) {
+        entry.tasks.push(t)
+        if (t.isOverdue) entry.overdue += 1
+      }
     })
 
     return Array.from(map.values())
+      .filter((d) => d.tasks.length > 0)
       .map((d) => ({
         ...d,
         tasks: d.tasks.sort((a, b) => {
@@ -301,6 +315,59 @@ export default function PendingReport() {
     doc.save(`Pending-${sourceLabel}-All-Doers.pdf`)
   }
 
+  const downloadAllExcel = () => {
+    if (doers.length === 0) return
+
+    const escapeCsv = (val) => {
+      const str = String(val ?? "")
+      return `"${str.replace(/"/g, '""')}"`
+    }
+
+    const headers = [
+      "Doer Name",
+      "Task ID",
+      "Department",
+      "Given By",
+      "Task Description",
+      ...(source === "checklist" ? ["Work Type"] : []),
+      "Start Date",
+      "Frequency",
+      "Status",
+    ]
+
+    const rows = []
+    doers.forEach((d) => {
+      d.tasks.forEach((t) => {
+        rows.push([
+          d.name,
+          t.id,
+          t.department,
+          t.givenBy,
+          t.description,
+          ...(source === "checklist" ? [t.workType || "Task"] : []),
+          t.startDateStr || "—",
+          t.frequency || "—",
+          t.isOverdue ? "Overdue" : "Pending",
+        ])
+      })
+    })
+
+    const csvContent = [
+      headers.map(escapeCsv).join(","),
+      ...rows.map((r) => r.map(escapeCsv).join(",")),
+    ].join("\n")
+
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `Pending-${sourceLabel}-All-Doers.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
   // ---- UI -----------------------------------------------------------------
   return (
     <AdminLayout>
@@ -351,6 +418,15 @@ export default function PendingReport() {
             >
               <Download className="h-4 w-4" />
               Download All (PDF)
+            </button>
+
+            <button
+              onClick={downloadAllExcel}
+              disabled={loading || doers.length === 0}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+            >
+              <Download className="h-4 w-4" />
+              Download All (Excel)
             </button>
           </div>
         </div>
@@ -555,19 +631,20 @@ export default function PendingReport() {
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                           {total} Pending
                         </span>
-                        {/* backlog bar */}
+                        {/* backlog bar: pending / total tasks in current filter */}
                         <div className="hidden md:flex items-center gap-2.5 flex-1 max-w-[320px]">
                           <div className="h-2 flex-1 rounded-full bg-slate-200/70 overflow-hidden shadow-inner">
                             <div
                               className="h-full rounded-full transition-all duration-700 ease-out"
-                              style={{ width: `${Math.min(100, Math.max(12, (total / (totals.pending || 1)) * 100))}%`, background: accent.fill }}
+                              style={{ width: `${doer.totalCount > 0 ? Math.min(100, Math.round((total / doer.totalCount) * 100)) : 0}%`, background: accent.fill }}
                             />
                           </div>
                           <span
                             className="text-[11px] font-extrabold tabular-nums shrink-0 px-1.5 py-0.5 rounded-md"
                             style={{ color: accent.text, background: accent.soft }}
+                            title={`${total} pending out of ${doer.totalCount} total tasks`}
                           >
-                            {totals.pending > 0 ? Math.round((total / totals.pending) * 100) : 0}%
+                            {total}/{doer.totalCount} ({doer.totalCount > 0 ? Math.round((total / doer.totalCount) * 100) : 0}%)
                           </span>
                         </div>
                       </div>

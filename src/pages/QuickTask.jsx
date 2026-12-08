@@ -511,12 +511,52 @@ export default function QuickTask() {
         "Require Attatchment": editForm.Attachment
       };
 
+      const oldName = (editingTask.Name || "").trim();
+      const oldDesc = (editingTask["Task Description"] || "").trim();
+
+      // Find all matching template rows (including hidden duplicates with same Name + Description)
+      const matchingIds = new Set([taskId]);
+      if (oldName && oldDesc) {
+        const { data: dupRows } = await supabase
+          .from("Unique")
+          .select('"Task ID"')
+          .ilike("Name", oldName)
+          .ilike("Task Description", oldDesc);
+        if (dupRows) {
+          dupRows.forEach(r => {
+            if (r["Task ID"] !== undefined && r["Task ID"] !== null) {
+              matchingIds.add(r["Task ID"]);
+            }
+          });
+        }
+      }
+
       const { error: updateError } = await supabase
         .from("Unique")
         .update(payload)
-        .eq("Task ID", taskId);
+        .in("Task ID", Array.from(matchingIds));
 
       if (updateError) throw updateError;
+
+      // Sync already-generated pending (not yet completed) tasks in Checklist
+      if (oldName && oldDesc) {
+        const checklistPayload = {
+          Department: payload.Department,
+          "Given By": payload["Give By"],
+          Name: payload.Name,
+          "Tast Descriptions": payload["Task Description"],
+          "Work Type": payload["Work Type"],
+          Freq: payload.Frequency,
+          "Enable Reminders": payload["Enable Reminder"],
+          "Require Attachment": payload["Require Attatchment"]
+        };
+        await supabase
+          .from("Checklist")
+          .update(checklistPayload)
+          .ilike("Name", oldName)
+          .ilike("Tast Descriptions", oldDesc)
+          .or("Actual.is.null,Actual.eq.");
+      }
 
       setTasks(prev =>
         prev.map(t =>
@@ -556,10 +596,29 @@ export default function QuickTask() {
 
     setDeletingInProgress(true);
     try {
+      const oldName = (deletingTask.Name || "").trim();
+      const oldDesc = (deletingTask["Task Description"] || "").trim();
+      const matchingIds = new Set([taskId]);
+
+      if (oldName && oldDesc) {
+        const { data: dupRows } = await supabase
+          .from("Unique")
+          .select('"Task ID"')
+          .ilike("Name", oldName)
+          .ilike("Task Description", oldDesc);
+        if (dupRows) {
+          dupRows.forEach(r => {
+            if (r["Task ID"] !== undefined && r["Task ID"] !== null) {
+              matchingIds.add(r["Task ID"]);
+            }
+          });
+        }
+      }
+
       const { error: deleteError } = await supabase
         .from("Unique")
         .delete()
-        .eq("Task ID", taskId);
+        .in("Task ID", Array.from(matchingIds));
 
       if (deleteError) throw deleteError;
 

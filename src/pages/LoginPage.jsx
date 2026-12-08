@@ -115,8 +115,6 @@ const LoginPage = () => {
         }
       }
 
-      if (isCacheValid) return;
-
       try {
         if (!hasCache) {
           setIsDataLoading(true);
@@ -182,10 +180,39 @@ const LoginPage = () => {
       const trimmedUsername = formData.username.trim().toLowerCase();
       const trimmedPassword = formData.password.trim();
 
-      if (trimmedUsername in masterData.userCredentials) {
-        const correctPassword = masterData.userCredentials[trimmedUsername];
-        const userRole = masterData.userRoles[trimmedUsername];
-        const userEmail = masterData.userEmails[trimmedUsername] || "";
+      // Fetch latest user row from Supabase so newly assigned Admin/User/Inactive roles take effect immediately
+      let correctPassword = masterData.userCredentials[trimmedUsername];
+      let userRole = masterData.userRoles[trimmedUsername];
+      let userEmail = masterData.userEmails[trimmedUsername] || "";
+      let userExists = trimmedUsername in masterData.userCredentials;
+
+      try {
+        const { data: liveRows, error: liveErr } = await supabase
+          .from('Whatsapp')
+          .select('Username, password, Role, Email')
+          .ilike('Username', trimmedUsername);
+
+        if (!liveErr && Array.isArray(liveRows)) {
+          const matchedRow = liveRows.find(
+            r => String(r['Username'] || '').trim().toLowerCase() === trimmedUsername
+          );
+          if (matchedRow) {
+            const rawRole = matchedRow['Role'] ? String(matchedRow['Role']).trim() : "user";
+            if (isInactiveRole(rawRole)) {
+              userExists = false;
+            } else {
+              userExists = true;
+              correctPassword = matchedRow['password'] ? String(matchedRow['password']).trim() : "";
+              userRole = rawRole.toLowerCase();
+              userEmail = matchedRow['Email'] ? String(matchedRow['Email']).trim() : "";
+            }
+          }
+        }
+      } catch (liveCheckErr) {
+        console.warn("Live role check fallback to cached masterData:", liveCheckErr);
+      }
+
+      if (userExists) {
 
         if (correctPassword === trimmedPassword) {
           sessionStorage.setItem("username", trimmedUsername);

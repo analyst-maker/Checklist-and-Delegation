@@ -18,6 +18,7 @@ import TrainingVideo from "./pages/TrainingVideo"
 import MaintenancePage from "./pages/MaintenancePage"
 import AdminSettings from "./pages/admin/AdminSettings"
 import WhatsappSmsSettings from "./pages/admin/WhatsappSmsSettings"
+import MisScore from "./pages/admin/MisScore"
 
 // System-wide maintenance switch: when true, every logged-in route shows the
 // maintenance page instead of its normal content. Login still works. Flip
@@ -92,6 +93,16 @@ function AppRoutes() {
         }
       />
 
+      {/* MIS Score Report route */}
+      <Route
+        path="/dashboard/mis-score"
+        element={
+          <ProtectedRoute allowedRoles={["admin", "user"]}>
+            <MisScore />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Delegation route for user */}
       <Route
         path="/dashboard/delegation"
@@ -160,7 +171,7 @@ function AppRoutes() {
 
       <Route path="/admin/traning-video" element={<Navigate to="/dashboard/traning-video" replace />} />
       <Route path="/user/*" element={<Navigate to="/dashboard/admin" replace />} />
-      
+
       {/* Catch-all route to redirect unknown URLs to dashboard */}
       <Route path="*" element={<Navigate to="/dashboard/admin" replace />} />
     </Routes>

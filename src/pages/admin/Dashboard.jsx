@@ -375,10 +375,14 @@ export default function AdminDashboard() {
         end.setDate(end.getDate() + 5) // Saturday
         const shortDate = (d) =>
           `${d.getDate().toString().padStart(2, "0")} ${d.toLocaleString("default", { month: "short" })}`
+        const toISO = (d) =>
+          `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
         return {
           label: i === 3 ? "This Week" : `Week ${i + 1}`,
           range: `${shortDate(start)} – ${shortDate(end)}`,
+          startISO: toISO(start),
+          endISO: toISO(end),
           isCurrent: i === 3,
           total: w.total,
           completed: w.completed,
@@ -2017,7 +2021,23 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={week.label}
-                          className="rounded-2xl p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() =>
+                            navigate(
+                              `/dashboard/mis-score?start=${week.startISO}&end=${week.endISO}&label=${encodeURIComponent(week.label)}`
+                            )
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault()
+                              navigate(
+                                `/dashboard/mis-score?start=${week.startISO}&end=${week.endISO}&label=${encodeURIComponent(week.label)}`
+                              )
+                            }
+                          }}
+                          title={`View ${week.label} MIS Score Report`}
+                          className="cursor-pointer rounded-2xl p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"
                           style={{
                             background: week.isCurrent ? 'rgba(99,102,241,0.08)' : 'rgba(255,255,255,0.65)',
                             border: week.isCurrent ? '1px solid rgba(99,102,241,0.35)' : '1px solid rgba(255,255,255,0.8)',

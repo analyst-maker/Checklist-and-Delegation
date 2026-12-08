@@ -556,6 +556,7 @@ export async function runTaskGenerationTrigger(options = {}) {
           'Given By': givenBy,
           'Name': name,
           'Tast Descriptions': taskDesc,
+          'Work Type': template['Work Type'] || 'Task',
           'Task Start Date': taskStartDateWithTime,
           'Freq': freq,
           'Enable Reminders': reminder,
