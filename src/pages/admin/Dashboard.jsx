@@ -621,7 +621,7 @@ export default function AdminDashboard() {
         if (isUserScoped) {
           completedPromises.push(
             supabase.from('Checklist')
-              .select('"Task ID", "Name", "Task Start Date", "Actual"')
+              .select('"Task ID", "Name", "Tast Descriptions", "Task Start Date", "Freq", "Work Type", "Actual"')
               .not('Actual', 'is', null)
               .ilike('Name', username.trim())
               .order('Task ID', { ascending: false })
@@ -631,7 +631,7 @@ export default function AdminDashboard() {
           for (let i = 0; i < 7; i++) {
             completedPromises.push(
               supabase.from('Checklist')
-                .select('"Task ID", "Name", "Task Start Date", "Actual"')
+                .select('"Task ID", "Name", "Tast Descriptions", "Task Start Date", "Freq", "Work Type", "Actual"')
                 .not('Actual', 'is', null)
                 .order('Task ID', { ascending: false })
                 .range(i * batchSize, (i + 1) * batchSize - 1)
@@ -2021,23 +2021,25 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={week.label}
-                          role="button"
-                          tabIndex={0}
-                          onClick={() =>
-                            navigate(
-                              `/dashboard/mis-score?start=${week.startISO}&end=${week.endISO}&label=${encodeURIComponent(week.label)}`
-                            )
-                          }
+                          role={isAdminUser() ? "button" : undefined}
+                          tabIndex={isAdminUser() ? 0 : undefined}
+                          onClick={() => {
+                            if (isAdminUser()) {
+                              navigate(
+                                `/dashboard/mis-score?start=${week.startISO}&end=${week.endISO}&label=${encodeURIComponent(week.label)}`
+                              )
+                            }
+                          }}
                           onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
+                            if (isAdminUser() && (e.key === "Enter" || e.key === " ")) {
                               e.preventDefault()
                               navigate(
                                 `/dashboard/mis-score?start=${week.startISO}&end=${week.endISO}&label=${encodeURIComponent(week.label)}`
                               )
                             }
                           }}
-                          title={`View ${week.label} MIS Score Report`}
-                          className="cursor-pointer rounded-2xl p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.99]"
+                          title={isAdminUser() ? `View ${week.label} MIS Score Report` : undefined}
+                          className={`${isAdminUser() ? "cursor-pointer active:scale-[0.99]" : ""} rounded-2xl p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md`}
                           style={{
                             background: week.isCurrent ? 'rgba(99,102,241,0.08)' : 'rgba(255,255,255,0.65)',
                             border: week.isCurrent ? '1px solid rgba(99,102,241,0.35)' : '1px solid rgba(255,255,255,0.8)',

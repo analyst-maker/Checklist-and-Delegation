@@ -461,15 +461,15 @@ function AccountDataPage() {
   const [nameSearchTerm, setNameSearchTerm] = useState("") // Search term for name dropdown
   const [editingRemarks, setEditingRemarks] = useState({});
   const [tempRemarks, setTempRemarks] = useState({});
-  const [displayLimit, setDisplayLimit] = useState(50)
-  const [isLoadingMore, setIsLoadingMore] = useState(false)
-  const [historyDisplayLimit, setHistoryDisplayLimit] = useState(500)
-  const [isLoadingMoreHistory, setIsLoadingMoreHistory] = useState(false)
+  const ITEMS_PER_PAGE = 100
+  const [currentPage, setCurrentPage] = useState(1)
+  const [historyPage, setHistoryPage] = useState(1)
 
 
   // Admin history selection states
   const [selectedHistoryItems, setSelectedHistoryItems] = useState([])
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const memberDropdownRef = useRef(null);
   const [markingAsDone, setMarkingAsDone] = useState(false)
   const [confirmationModal, setConfirmationModal] = useState({
     isOpen: false,
@@ -480,14 +480,22 @@ function AccountDataPage() {
   // Function to determine submission status
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (isDropdownOpen && !event.target.closest('.relative')) {
+      if (
+        isDropdownOpen &&
+        memberDropdownRef.current &&
+        !memberDropdownRef.current.contains(event.target)
+      ) {
         setIsDropdownOpen(false);
       }
     };
 
     if (isDropdownOpen) {
       document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+        document.removeEventListener('touchstart', handleClickOutside);
+      };
     }
   }, [isDropdownOpen]);
 
@@ -887,6 +895,7 @@ function AccountDataPage() {
     }
 
     if (startDate || endDate) {
+      const effectiveEnd = endDate || startDate;
       filtered = filtered.filter((account) => {
         const itemDate = parseDateFromDDMMYYYY(account["col6"]);
         if (!itemDate) return false;
@@ -898,8 +907,8 @@ function AccountDataPage() {
           if (itemDate < startDateObj) return false;
         }
 
-        if (endDate) {
-          const endDateParts = endDate.split("-");
+        if (effectiveEnd) {
+          const endDateParts = effectiveEnd.split("-");
           const endDateObj = new Date(endDateParts[0], endDateParts[1] - 1, endDateParts[2]);
           endDateObj.setHours(23, 59, 59, 999);
           if (itemDate > endDateObj) return false;
@@ -1037,8 +1046,11 @@ function AccountDataPage() {
 
         let matchesDateRange = true
         if (startDate || endDate) {
+          const effectiveEnd = endDate || startDate
           const itemDate = parseDateFromDDMMYYYY(item["col6"])
-          if (itemDate) {
+          if (!itemDate) {
+            matchesDateRange = false
+          } else {
             itemDate.setHours(0, 0, 0, 0)
             if (startDate) {
               const startDateParts = startDate.split("-")
@@ -1046,8 +1058,8 @@ function AccountDataPage() {
               startDateObj.setHours(0, 0, 0, 0)
               if (itemDate.getTime() < startDateObj.getTime()) matchesDateRange = false
             }
-            if (endDate) {
-              const endDateParts = endDate.split("-")
+            if (effectiveEnd) {
+              const endDateParts = effectiveEnd.split("-")
               const endDateObj = new Date(endDateParts[0], endDateParts[1] - 1, endDateParts[2])
               endDateObj.setHours(0, 0, 0, 0)
               if (itemDate.getTime() > endDateObj.getTime()) matchesDateRange = false
@@ -1084,19 +1096,12 @@ function AccountDataPage() {
       })
   }, [historyData, searchTerm, selectedMembers, selectedStatus, startDate, endDate, parseDateFromDDMMYYYY, attachmentFilter, workTypeFilter])
 
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredHistoryData.length / ITEMS_PER_PAGE))
+  const safeHistoryPage = Math.min(historyPage, totalHistoryPages)
   const displayedHistoryData = useMemo(() => {
-    return filteredHistoryData.slice(0, historyDisplayLimit);
-  }, [filteredHistoryData, historyDisplayLimit]);
-
-  const handleLoadMoreHistory = useCallback(() => {
-    if (historyDisplayLimit < filteredHistoryData.length && !isLoadingMoreHistory) {
-      setIsLoadingMoreHistory(true);
-      setTimeout(() => {
-        setHistoryDisplayLimit(prev => Math.min(prev + 500, filteredHistoryData.length));
-        setIsLoadingMoreHistory(false);
-      }, 300);
-    }
-  }, [historyDisplayLimit, filteredHistoryData.length, isLoadingMoreHistory]);
+    const start = (safeHistoryPage - 1) * ITEMS_PER_PAGE
+    return filteredHistoryData.slice(start, start + ITEMS_PER_PAGE)
+  }, [filteredHistoryData, safeHistoryPage]);
 
   const getTaskStatistics = useCallback(() => {
     const totalCompleted = historyData.length
@@ -1152,14 +1157,23 @@ function AccountDataPage() {
       const pendingAccounts = []
       const historyRows = []
       
-      let query = supabase.from('Checklist').select('*')
-      if (currentUserRole !== "admin" && currentUsername) {
-        query = query.ilike('Name', currentUsername.trim())
+      let supabaseRows = []
+      let from = 0
+      const pageSize = 1000
+      while (true) {
+        let query = supabase.from('Checklist').select('*')
+        if (currentUserRole !== "admin" && currentUsername) {
+          query = query.ilike('Name', currentUsername.trim())
+        }
+        const { data: pageData, error: sbError } = await query
+          .order('Task ID', { ascending: false })
+          .range(from, from + pageSize - 1)
+        if (sbError) throw sbError
+        if (!pageData || pageData.length === 0) break
+        supabaseRows = supabaseRows.concat(pageData)
+        if (pageData.length < pageSize) break
+        from += pageSize
       }
-      const { data: supabaseRows, error: sbError } = await query
-        .order('Task ID', { ascending: true })
-        .limit(2500)
-      if (sbError) throw sbError
 
       const today = new Date()
       const tomorrow = new Date(today)
@@ -1581,27 +1595,20 @@ function AccountDataPage() {
     setRemarksData((prev) => ({ ...prev, [id]: value }))
   }, [])
 
-  const handleLoadMore = useCallback(() => {
-    if (displayLimit < filteredAccountData.length && !isLoadingMore) {
-      setIsLoadingMore(true);
-      setTimeout(() => {
-        setDisplayLimit(prev => Math.min(prev + 500, filteredAccountData.length));
-        setIsLoadingMore(false);
-      }, 300);
-    }
-  }, [displayLimit, filteredAccountData.length, isLoadingMore]);
-
   useEffect(() => {
-    setDisplayLimit(500);
+    setCurrentPage(1);
   }, [debouncedSearchTerm, selectedStatus, selectedMembers, startDate, endDate, workTypeFilter]);
 
   useEffect(() => {
-    setHistoryDisplayLimit(500);
-  }, [debouncedSearchTerm, selectedStatus, selectedMembers, startDate, endDate, showHistory, workTypeFilter]);
+    setHistoryPage(1);
+  }, [debouncedSearchTerm, selectedStatus, selectedMembers, startDate, endDate, showHistory, workTypeFilter, attachmentFilter]);
 
+  const totalAccountPages = Math.max(1, Math.ceil(filteredAccountData.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalAccountPages);
   const displayedAccountData = useMemo(() => {
-    return filteredAccountData.slice(0, displayLimit);
-  }, [filteredAccountData, displayLimit]);
+    const start = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
+    return filteredAccountData.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredAccountData, safeCurrentPage]);
 
   const handleImageUpload = useCallback(async (id, e) => {
     const files = Array.from(e.target.files);
@@ -1831,7 +1838,7 @@ function AccountDataPage() {
 
           {/* Name/Member Filter with Search Dropdown */}
           {getFilteredMembersList().length > 0 && (
-            <div className="flex flex-col relative">
+            <div ref={memberDropdownRef} className="flex flex-col relative">
               <label className="text-xs sm:text-sm font-medium text-purple-700 mb-1">
                 Filter by Member:
               </label>
@@ -2735,32 +2742,6 @@ function AccountDataPage() {
                           );
                         })}
 
-                        {/* Load More Button for History */}
-                        {historyDisplayLimit < filteredHistoryData.length && (
-                          <tr>
-                            <td
-                              colSpan={userRole === "admin" ? 16 : 14}
-                              className="px-6 py-4 text-center"
-                            >
-                              <button
-                                onClick={handleLoadMoreHistory}
-                                disabled={isLoadingMoreHistory}
-                                className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                              >
-                                {isLoadingMoreHistory ? (
-                                  <div className="flex items-center justify-center">
-                                    <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>
-                                    Loading...
-                                  </div>
-                                ) : (
-                                  `Load More (${filteredHistoryData.length -
-                                  historyDisplayLimit
-                                  } remaining)`
-                                )}
-                              </button>
-                            </td>
-                          </tr>
-                        )}
                       </>
                     ) : (
                       <tr>
@@ -2781,6 +2762,62 @@ function AccountDataPage() {
                   </tbody>
                 </table>
               </div>
+              {filteredHistoryData.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t border-purple-100 bg-white">
+                  <p className="text-xs sm:text-sm text-gray-600">
+                    Showing{" "}
+                    <span className="font-semibold text-purple-700">
+                      {(safeHistoryPage - 1) * ITEMS_PER_PAGE + 1}
+                    </span>{" "}
+                    to{" "}
+                    <span className="font-semibold text-purple-700">
+                      {Math.min(safeHistoryPage * ITEMS_PER_PAGE, filteredHistoryData.length)}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-semibold text-purple-700">
+                      {filteredHistoryData.length}
+                    </span>{" "}
+                    records (100/page)
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setHistoryPage(1)}
+                      disabled={safeHistoryPage <= 1}
+                      className="px-2.5 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      « First
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryPage((p) => Math.max(1, p - 1))}
+                      disabled={safeHistoryPage <= 1}
+                      className="px-3 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Prev
+                    </button>
+                    <span className="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold">
+                      Page {safeHistoryPage} / {totalHistoryPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryPage((p) => Math.min(totalHistoryPages, p + 1))}
+                      disabled={safeHistoryPage >= totalHistoryPages}
+                      className="px-3 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Next
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHistoryPage(totalHistoryPages)}
+                      disabled={safeHistoryPage >= totalHistoryPages}
+                      className="px-2.5 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Last »
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <>
@@ -2874,29 +2911,6 @@ function AccountDataPage() {
                       />
                     ))}
 
-                    {/* Load More Button */}
-                    {displayLimit < filteredAccountData.length && (
-                      <tr>
-                        <td colSpan={14} className="px-6 py-4 text-center">
-                          <button
-                            onClick={handleLoadMore}
-                            disabled={isLoadingMore}
-                            className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {isLoadingMore ? (
-                              <div className="flex items-center justify-center">
-                                <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-b-2 border-white mr-2"></div>
-                                Loading...
-                              </div>
-                            ) : (
-                              `Load More (${filteredAccountData.length - displayLimit
-                              } remaining)`
-                            )}
-                          </button>
-                        </td>
-                      </tr>
-                    )}
-
                     {/* Empty state */}
                     {filteredAccountData.length === 0 && (
                       <tr>
@@ -2917,6 +2931,63 @@ function AccountDataPage() {
                   </tbody>
                 </table>
               </div>
+
+              {filteredAccountData.length > 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 px-4 py-3 border-t border-purple-100 bg-white">
+                  <p className="text-xs sm:text-sm text-gray-600">
+                    Showing{" "}
+                    <span className="font-semibold text-purple-700">
+                      {(safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}
+                    </span>{" "}
+                    to{" "}
+                    <span className="font-semibold text-purple-700">
+                      {Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredAccountData.length)}
+                    </span>{" "}
+                    of{" "}
+                    <span className="font-semibold text-purple-700">
+                      {filteredAccountData.length}
+                    </span>{" "}
+                    tasks (100/page)
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage(1)}
+                      disabled={safeCurrentPage <= 1}
+                      className="px-2.5 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      « First
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                      disabled={safeCurrentPage <= 1}
+                      className="px-3 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Prev
+                    </button>
+                    <span className="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold">
+                      Page {safeCurrentPage} / {totalAccountPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage((p) => Math.min(totalAccountPages, p + 1))}
+                      disabled={safeCurrentPage >= totalAccountPages}
+                      className="px-3 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Next
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage(totalAccountPages)}
+                      disabled={safeCurrentPage >= totalAccountPages}
+                      className="px-2.5 py-1.5 rounded-lg border border-purple-200 text-xs font-semibold text-purple-700 hover:bg-purple-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      Last »
+                    </button>
+                  </div>
+                </div>
+              )}
 
             </>
           )}

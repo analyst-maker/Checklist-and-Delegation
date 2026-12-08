@@ -110,6 +110,7 @@ export default function MisScore() {
   )
   const [source, setSource] = useState("checklist") // 'checklist' | 'delegation'
   const [workTypeFilter, setWorkTypeFilter] = useState("") // '' | 'Task' | 'Meeting' | 'Report'
+  const [departmentFilter, setDepartmentFilter] = useState("") // '' = All Departments
   const [searchTerm, setSearchTerm] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -313,6 +314,11 @@ export default function MisScore() {
     return Array.from(empMap.values())
       .filter((e) => e.totalTarget > 0 || e.tillDatePending > 0)
       .filter((e) =>
+        departmentFilter
+          ? e.designation.toLowerCase() === departmentFilter.toLowerCase()
+          : true
+      )
+      .filter((e) =>
         searchTerm
           ? e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
             e.designation.toLowerCase().includes(searchTerm.toLowerCase())
@@ -350,7 +356,20 @@ export default function MisScore() {
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name))
-  }, [rawTasks, userDesignations, startDate, endDate, searchTerm, source, workTypeFilter])
+  }, [rawTasks, userDesignations, startDate, endDate, searchTerm, source, workTypeFilter, departmentFilter])
+
+  const departmentOptions = useMemo(() => {
+    const map = new Map()
+    Object.values(userDesignations).forEach((u) => {
+      const d = String(u.designation || "").trim()
+      if (d && !map.has(d.toLowerCase())) map.set(d.toLowerCase(), d)
+    })
+    rawTasks.forEach((r) => {
+      const d = String(r["Department"] || "").trim()
+      if (d && !map.has(d.toLowerCase())) map.set(d.toLowerCase(), d)
+    })
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b))
+  }, [userDesignations, rawTasks])
 
   const selectedEmployee = useMemo(
     () => misRows.find((r) => r.name === selectedEmployeeName) || null,
@@ -393,7 +412,7 @@ export default function MisScore() {
       "Date Start",
       "Date End",
       "Name",
-      "Designation",
+      "Department",
       "Total Target",
       "Total Week Target",
       "Actual Week Done",
@@ -452,7 +471,7 @@ export default function MisScore() {
           "Date Start",
           "Date End",
           "Name",
-          "Designation",
+          "Department",
           "Total Target",
           "Total Week Target",
           "Actual Week Done",
@@ -638,6 +657,19 @@ export default function MisScore() {
               />
             </div>
 
+            <select
+              value={departmentFilter}
+              onChange={(e) => setDepartmentFilter(e.target.value)}
+              className="w-full sm:w-auto sm:min-w-[160px] px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:border-purple-500 cursor-pointer"
+            >
+              <option value="">All Departments</option>
+              {departmentOptions.map((dept) => (
+                <option key={dept} value={dept}>
+                  {dept}
+                </option>
+              ))}
+            </select>
+
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-purple-400" />
               <input
@@ -721,7 +753,7 @@ export default function MisScore() {
                       Name
                     </th>
                     <th className="border border-slate-400 bg-[#738a96] text-white px-2.5 py-2 whitespace-nowrap">
-                      Designation
+                      Department
                     </th>
                     <th className="border border-slate-400 bg-[#93c5fd] text-slate-900 px-2.5 py-2 whitespace-nowrap">
                       Total Target

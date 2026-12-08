@@ -436,15 +436,16 @@ function DelegationDataPage() {
           );
           if (!taskDate) return false;
 
+          const effectiveEnd = dateRange.end || dateRange.start;
           if (dateRange.start) {
-            const startDate = new Date(dateRange.start);
-            startDate.setHours(0, 0, 0, 0);
+            const [y, m, d] = dateRange.start.split("-").map(Number);
+            const startDate = new Date(y, m - 1, d, 0, 0, 0, 0);
             if (taskDate < startDate) return false;
           }
 
-          if (dateRange.end) {
-            const endDate = new Date(dateRange.end);
-            endDate.setHours(23, 59, 59, 999);
+          if (effectiveEnd) {
+            const [y, m, d] = effectiveEnd.split("-").map(Number);
+            const endDate = new Date(y, m - 1, d, 23, 59, 59, 999);
             if (taskDate > endDate) return false;
           }
         }
@@ -564,15 +565,16 @@ function DelegationDataPage() {
           const itemDate = parseDateFromDDMMYYYY(item["col0"]);
           if (!itemDate) return false;
 
+          const effectiveEnd = endDate || startDate;
           if (startDate) {
-            const startDateObj = new Date(startDate);
-            startDateObj.setHours(0, 0, 0, 0);
+            const [y, m, d] = startDate.split("-").map(Number);
+            const startDateObj = new Date(y, m - 1, d, 0, 0, 0, 0);
             if (itemDate < startDateObj) matchesDateRange = false;
           }
 
-          if (endDate) {
-            const endDateObj = new Date(endDate);
-            endDateObj.setHours(23, 59, 59, 999);
+          if (effectiveEnd) {
+            const [y, m, d] = effectiveEnd.split("-").map(Number);
+            const endDateObj = new Date(y, m - 1, d, 23, 59, 59, 999);
             if (itemDate > endDateObj) matchesDateRange = false;
           }
         }

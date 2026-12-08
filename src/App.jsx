@@ -93,11 +93,11 @@ function AppRoutes() {
         }
       />
 
-      {/* MIS Score Report route */}
+      {/* MIS Score Report route - only for admin */}
       <Route
         path="/dashboard/mis-score"
         element={
-          <ProtectedRoute allowedRoles={["admin", "user"]}>
+          <ProtectedRoute allowedRoles={["admin"]}>
             <MisScore />
           </ProtectedRoute>
         }
