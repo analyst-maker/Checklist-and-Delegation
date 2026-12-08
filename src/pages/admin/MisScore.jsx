@@ -109,6 +109,7 @@ export default function MisScore() {
     searchParams.get("end") || defaultWeek.endISO
   )
   const [source, setSource] = useState("checklist") // 'checklist' | 'delegation'
+  const [workTypeFilter, setWorkTypeFilter] = useState("") // '' | 'Task' | 'Meeting' | 'Report'
   const [searchTerm, setSearchTerm] = useState("")
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
@@ -178,9 +179,17 @@ export default function MisScore() {
   }
 
   const misRows = useMemo(() => {
-    if (!startDate || !endDate) return []
-    const sParts = startDate.split("-")
-    const eParts = endDate.split("-")
+    const effectiveStart = startDate || endDate
+    const effectiveEnd = endDate || startDate
+    if (!effectiveStart || !effectiveEnd) return []
+
+    const [normStart, normEnd] =
+      effectiveStart <= effectiveEnd
+        ? [effectiveStart, effectiveEnd]
+        : [effectiveEnd, effectiveStart]
+
+    const sParts = normStart.split("-")
+    const eParts = normEnd.split("-")
     const rangeStart = new Date(
       parseInt(sParts[0], 10),
       parseInt(sParts[1], 10) - 1,
@@ -241,6 +250,10 @@ export default function MisScore() {
           ? "Report"
           : "Task"
 
+      if (source === "checklist" && workTypeFilter && workTypeNorm !== workTypeFilter) {
+        return
+      }
+
       const pushTaskItem = (isOnTime, isDelayed, isPendingItem) => {
         emp.taskList.push({
           id: String(r["Task ID"] ?? ""),
@@ -294,8 +307,8 @@ export default function MisScore() {
       }
     })
 
-    const dateStartLabel = formatDisplayDate(startDate)
-    const dateEndLabel = formatDisplayDate(endDate)
+    const dateStartLabel = formatDisplayDate(normStart)
+    const dateEndLabel = formatDisplayDate(normEnd)
 
     return Array.from(empMap.values())
       .filter((e) => e.totalTarget > 0 || e.tillDatePending > 0)
@@ -337,7 +350,7 @@ export default function MisScore() {
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name))
-  }, [rawTasks, userDesignations, startDate, endDate, searchTerm])
+  }, [rawTasks, userDesignations, startDate, endDate, searchTerm, source, workTypeFilter])
 
   const selectedEmployee = useMemo(
     () => misRows.find((r) => r.name === selectedEmployeeName) || null,
@@ -601,15 +614,27 @@ export default function MisScore() {
               <input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setStartDate(val)
+                  const nextEnd = val && endDate && val > endDate ? val : endDate
+                  if (nextEnd !== endDate) setEndDate(nextEnd)
+                  setSearchParams({ start: val || nextEnd, end: nextEnd || val })
+                }}
+                className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
               />
               <span className="text-slate-400 text-xs font-bold">→</span>
               <input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none"
+                onChange={(e) => {
+                  const val = e.target.value
+                  setEndDate(val)
+                  const nextStart = val && startDate && val < startDate ? val : startDate
+                  if (nextStart !== startDate) setStartDate(nextStart)
+                  setSearchParams({ start: nextStart || val, end: val || nextStart })
+                }}
+                className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
               />
             </div>
 
@@ -625,6 +650,45 @@ export default function MisScore() {
             </div>
           </div>
         </div>
+
+        {/* Work Type Radio Filter (Checklist mode) */}
+        {source === "checklist" && (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/80 border border-purple-100 px-3.5 py-2 shadow-sm">
+            <span className="text-xs font-bold text-purple-700 mr-1">Work Type:</span>
+            {[
+              { value: "", label: "All" },
+              { value: "Task", label: "Task" },
+              { value: "Meeting", label: "Meeting" },
+              { value: "Report", label: "Report" },
+            ].map((opt) => (
+              <label
+                key={opt.label}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border transition-colors ${
+                  workTypeFilter === opt.value
+                    ? "bg-purple-600 text-white border-purple-600 shadow-sm"
+                    : "bg-white text-slate-700 border-purple-200 hover:bg-purple-50"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="misWorkTypeFilter"
+                  value={opt.value}
+                  checked={workTypeFilter === opt.value}
+                  onChange={() => setWorkTypeFilter(opt.value)}
+                  className="sr-only"
+                />
+                <span
+                  className={`w-2.5 h-2.5 rounded-full border ${
+                    workTypeFilter === opt.value
+                      ? "border-white bg-white"
+                      : "border-purple-400"
+                  }`}
+                />
+                {opt.label}
+              </label>
+            ))}
+          </div>
+        )}
 
         {error && (
           <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700">
