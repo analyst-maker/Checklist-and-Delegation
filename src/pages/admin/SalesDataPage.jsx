@@ -2103,38 +2103,38 @@ function AccountDataPage() {
 
           {/* Action Buttons */}
           <div className="grid grid-cols-2 sm:flex sm:flex-row sm:flex-wrap items-center justify-center gap-2 sm:gap-3 w-full sm:w-auto">
-            {/* Refresh Button */}
+            {/* Refresh Button (Desktop only; mobile uses pull-to-refresh) */}
             <button
               onClick={() => window.location.reload()}
-              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[100px] sm:w-auto group"
+              className="hidden sm:flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium sm:min-w-[100px] sm:w-auto group"
               title="Hard Refresh"
             >
-              <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2 group-hover:animate-spin" />
+              <RefreshCw className="h-4 w-4 mr-2 group-hover:animate-spin" />
               Refresh
             </button>
 
-            {/* Filters Button */}
+            {/* Filters Button (Desktop only) */}
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[100px] sm:w-auto"
+              className="hidden sm:flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium sm:min-w-[100px] sm:w-auto"
             >
-              <Filter className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+              <Filter className="h-4 w-4 mr-2" />
               Filters
             </button>
 
-            {/* Export Button */}
+            {/* Export Button (Desktop only) */}
             <button
               onClick={() => setShowExportModal(true)}
-              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[100px] sm:w-auto"
+              className="hidden sm:flex items-center justify-center py-2 px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-sm font-medium sm:min-w-[100px] sm:w-auto"
             >
-              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+              <Download className="h-4 w-4 mr-2" />
               Export
             </button>
 
             {/* History Toggle Button */}
             <button
               onClick={toggleHistory}
-              className="flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[140px] sm:w-auto"
+              className={`${showHistory ? "col-span-2 sm:col-span-1" : ""} flex items-center justify-center py-2 px-3 sm:px-4 bg-white text-purple-700 border border-purple-200 rounded-lg hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium w-full sm:min-w-[140px] sm:w-auto`}
             >
               {showHistory ? (
                 <>
@@ -2186,7 +2186,7 @@ function AccountDataPage() {
                 <button
                   onClick={handleSubmit}
                   disabled={selectedItemsCount === 0 || isSubmitting}
-                  className="col-span-2 sm:col-span-1 flex items-center justify-center py-2 px-6 gradient-bg text-white rounded-lg hover:shadow-lg transition-all duration-200 shadow-md text-xs sm:text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95 w-full sm:min-w-[140px] sm:w-auto"
+                  className="flex items-center justify-center py-2 px-4 sm:px-6 gradient-bg text-white rounded-lg hover:shadow-lg transition-all duration-200 shadow-md text-xs sm:text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transform active:scale-95 w-full sm:min-w-[140px] sm:w-auto"
                 >
                   {isSubmitting ? (
                     <span className="flex items-center">

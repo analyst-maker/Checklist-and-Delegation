@@ -580,7 +580,7 @@ export default function MisScore() {
             <button
               onClick={fetchData}
               disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-purple-200 text-purple-700 text-xs sm:text-sm font-semibold hover:bg-purple-50 disabled:opacity-50 shadow-sm"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-purple-200 text-purple-700 text-xs sm:text-sm font-semibold hover:bg-purple-50 disabled:opacity-50 shadow-sm"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               Refresh

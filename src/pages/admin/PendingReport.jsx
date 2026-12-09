@@ -405,7 +405,7 @@ export default function PendingReport() {
             <button
               onClick={fetchPendingTasks}
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-purple-200 text-purple-700 text-sm font-semibold hover:bg-purple-50 disabled:opacity-50 transition-all shadow-sm"
+              className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-xl bg-white border-2 border-purple-200 text-purple-700 text-sm font-semibold hover:bg-purple-50 disabled:opacity-50 transition-all shadow-sm"
             >
               <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
               Refresh

@@ -1590,7 +1590,40 @@ export default function AdminDashboard() {
             )}
           </div>
           <div className="flex items-center shrink-0">
-            <div className="w-[138px] sm:w-[180px]">
+            {/* Mobile Radio Toggle */}
+            <div className="flex sm:hidden items-center gap-1 rounded-full bg-white/80 p-0.5 border border-purple-200 shadow-sm">
+              {[
+                { value: "checklist", label: "Checklist" },
+                { value: "delegation", label: "Delegation" }
+              ].map((opt) => (
+                <label
+                  key={opt.value}
+                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-bold cursor-pointer transition-all ${
+                    dashboardType === opt.value
+                      ? "bg-purple-600 text-white shadow-sm"
+                      : "text-slate-600"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="mobileDashboardType"
+                    value={opt.value}
+                    checked={dashboardType === opt.value}
+                    onChange={() => setDashboardType(opt.value)}
+                    className="sr-only"
+                  />
+                  <span
+                    className={`w-2 h-2 rounded-full border ${
+                      dashboardType === opt.value ? "border-white bg-white" : "border-purple-400"
+                    }`}
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
+
+            {/* Desktop Dropdown */}
+            <div className="hidden sm:block w-[180px]">
               <CustomDropdown
                 value={dashboardType}
                 onChange={setDashboardType}
@@ -1605,7 +1638,7 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className={`grid grid-cols-2 gap-2.5 sm:gap-4 ${dashboardType === "delegation" ? "md:grid-cols-2 lg:grid-cols-4" : "md:grid-cols-3"}`}>
+        <div className={`grid gap-1.5 sm:gap-4 ${dashboardType === "delegation" ? "grid-cols-4 md:grid-cols-2 lg:grid-cols-4" : "grid-cols-3 md:grid-cols-3"}`}>
           <div
             role="button"
             tabIndex={0}
@@ -1616,25 +1649,25 @@ export default function AdminDashboard() {
                 navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")
               }
             }}
-            className="card-3d-wrapper card-3d-blue cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4"
+            className="card-3d-wrapper card-3d-blue cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-2 sm:!py-2.5 sm:!px-4"
           >
-            <div className="flex flex-row items-center justify-between pb-1 gap-1">
-              <h3 className="text-[10px] sm:text-xs font-bold text-blue-600 tracking-wider uppercase truncate">
+            <div className="flex flex-row items-center justify-between pb-0.5 sm:pb-1 gap-1">
+              <h3 className="text-[9px] sm:text-xs font-bold text-blue-600 tracking-tight sm:tracking-wider uppercase truncate">
                 Total Tasks
               </h3>
-              <div className="crystal-orb-3d crystal-orb-blue !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
-                <ListTodo className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <div className="crystal-orb-3d crystal-orb-blue !w-5 !h-5 sm:!w-9 sm:!h-9 shrink-0">
+                <ListTodo className="h-2.5 w-2.5 sm:h-4 sm:w-4" />
               </div>
             </div>
             <div className="pt-0.5">
-              <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+              <div className="text-base sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
-                  <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  <span className="text-xs sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : (
                   departmentData.totalTasks
                 )}
               </div>
-              <p className="text-slate-400 text-[11px] sm:text-xs mt-0.5 sm:mt-1 font-medium line-clamp-1">
+              <p className="hidden sm:block text-slate-400 text-xs mt-1 font-medium line-clamp-1">
                 {dashboardType === "delegation"
                   ? `${isAdminUser()
                     ? "All tasks in delegation sheet"
@@ -1658,29 +1691,29 @@ export default function AdminDashboard() {
                 navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/data/sales")
               }
             }}
-            className="card-3d-wrapper card-3d-emerald cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4"
+            className="card-3d-wrapper card-3d-emerald cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-2 sm:!py-2.5 sm:!px-4"
           >
-            <div className="flex flex-row items-center justify-between pb-1 gap-1">
-              <h3 className="text-[10px] sm:text-xs font-bold text-emerald-600 tracking-wider uppercase truncate">
+            <div className="flex flex-row items-center justify-between pb-0.5 sm:pb-1 gap-1">
+              <h3 className="text-[9px] sm:text-xs font-bold text-emerald-600 tracking-tight sm:tracking-wider uppercase truncate">
                 {dashboardType === "delegation"
                   ? "Completed Once"
-                  : "Completed Tasks"}
+                  : "Completed"}
               </h3>
-              <div className="crystal-orb-3d crystal-orb-emerald !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
-                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <div className="crystal-orb-3d crystal-orb-emerald !w-5 !h-5 sm:!w-9 sm:!h-9 shrink-0">
+                <CheckCircle2 className="h-2.5 w-2.5 sm:h-4 sm:w-4" />
               </div>
             </div>
             <div className="pt-0.5">
-              <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+              <div className="text-base sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
-                  <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  <span className="text-xs sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : dashboardType === "delegation" ? (
                   departmentData.completedRatingOne
                 ) : (
                   departmentData.completedTasks
                 )}
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium line-clamp-1">
+              <p className="hidden sm:block text-xs text-slate-400 mt-1 font-medium line-clamp-1">
                 {dashboardType === "delegation"
                   ? "Tasks completed once"
                   : "Total completed till date"}
@@ -1698,33 +1731,33 @@ export default function AdminDashboard() {
                 navigate(dashboardType === "delegation" ? "/dashboard/delegation" : "/dashboard/pending-report")
               }
             }}
-            className={`card-3d-wrapper card-3d-amber cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4 ${dashboardType !== "delegation" ? "col-span-2 md:col-span-1" : ""}`}
+            className="card-3d-wrapper card-3d-amber cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-2 sm:!py-2.5 sm:!px-4"
           >
-            <div className="flex flex-row items-center justify-between pb-1 gap-1">
-              <h3 className="text-[10px] sm:text-xs font-bold text-amber-600 tracking-wider uppercase truncate">
+            <div className="flex flex-row items-center justify-between pb-0.5 sm:pb-1 gap-1">
+              <h3 className="text-[9px] sm:text-xs font-bold text-amber-600 tracking-tight sm:tracking-wider uppercase truncate">
                 {dashboardType === "delegation"
                   ? "Completed Twice"
-                  : "Pending Tasks"}
+                  : "Pending"}
               </h3>
-              <div className="crystal-orb-3d crystal-orb-amber !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
+              <div className="crystal-orb-3d crystal-orb-amber !w-5 !h-5 sm:!w-9 sm:!h-9 shrink-0">
                 {dashboardType === "delegation" ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <CheckCircle2 className="h-2.5 w-2.5 sm:h-4 sm:w-4" />
                 ) : (
-                  <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <Clock className="h-2.5 w-2.5 sm:h-4 sm:w-4" />
                 )}
               </div>
             </div>
             <div className="pt-0.5">
-              <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+              <div className="text-base sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                 {isLoading ? (
-                  <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                  <span className="text-xs sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                 ) : dashboardType === "delegation" ? (
                   departmentData.completedRatingTwo
                 ) : (
                   departmentData.pendingTasks
                 )}
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium line-clamp-1">
+              <p className="hidden sm:block text-xs text-slate-400 mt-1 font-medium line-clamp-1">
                 {dashboardType === "delegation"
                   ? "Tasks completed twice"
                   : "Including today + overdue"}
@@ -1743,25 +1776,25 @@ export default function AdminDashboard() {
                   navigate("/dashboard/delegation")
                 }
               }}
-              className="card-3d-wrapper card-3d-rose cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-3 sm:!py-2.5 sm:!px-4"
+              className="card-3d-wrapper card-3d-rose cursor-pointer hover:scale-[1.02] active:scale-[0.99] transition-transform duration-200 !p-2 sm:!py-2.5 sm:!px-4"
             >
-              <div className="flex flex-row items-center justify-between pb-1 gap-1">
-                <h3 className="text-[10px] sm:text-xs font-bold text-rose-600 tracking-wider uppercase truncate">
-                  Completed 3+ Times
+              <div className="flex flex-row items-center justify-between pb-0.5 sm:pb-1 gap-1">
+                <h3 className="text-[9px] sm:text-xs font-bold text-rose-600 tracking-tight sm:tracking-wider uppercase truncate">
+                  3+ Times
                 </h3>
-                <div className="crystal-orb-3d crystal-orb-rose !w-7 !h-7 sm:!w-9 sm:!h-9 shrink-0">
-                  <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <div className="crystal-orb-3d crystal-orb-rose !w-5 !h-5 sm:!w-9 sm:!h-9 shrink-0">
+                  <CheckCircle2 className="h-2.5 w-2.5 sm:h-4 sm:w-4" />
                 </div>
               </div>
               <div className="pt-0.5">
-                <div className="text-xl sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+                <div className="text-base sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                   {isLoading ? (
-                    <span className="text-sm sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
+                    <span className="text-xs sm:text-base font-semibold text-slate-400 animate-pulse">Loading…</span>
                   ) : (
                     departmentData.completedRatingThreePlus
                   )}
                 </div>
-                <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1 font-medium line-clamp-1">
+                <p className="hidden sm:block text-xs text-slate-400 mt-1 font-medium line-clamp-1">
                   Tasks completed 3+ times
                 </p>
               </div>

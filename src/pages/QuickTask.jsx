@@ -844,7 +844,7 @@ export default function QuickTask() {
                 onClick={handleRefresh}
                 title="Refresh current tasks"
                 disabled={loading || delegationLoading}
-                className="flex items-center justify-center p-2 border border-purple-200 rounded-md bg-white text-purple-600 hover:bg-purple-50 disabled:opacity-50 transition-colors shadow-sm"
+                className="hidden sm:flex items-center justify-center p-2 border border-purple-200 rounded-md bg-white text-purple-600 hover:bg-purple-50 disabled:opacity-50 transition-colors shadow-sm"
               >
                 <RefreshCw
                   size={16}

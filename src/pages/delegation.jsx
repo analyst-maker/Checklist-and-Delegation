@@ -1206,6 +1206,25 @@ function DelegationDataPage() {
       return;
     }
 
+    const missingRequiredImages = selectedItemsArray.filter((id) => {
+      const item = accountData.find((account) => account._id === id);
+      const requiresAttachment =
+        item?.["col9"] && item["col9"].toString().trim().toUpperCase() === "YES";
+      const hasImage = Boolean(
+        item?.image instanceof File ||
+          (Array.isArray(item?.image) && item.image.length > 0) ||
+          (typeof item?.image === "string" && item.image.trim() !== "") ||
+          (typeof item?.["col15"] === "string" && item["col15"].trim() !== "")
+      );
+      return requiresAttachment && !hasImage;
+    });
+    if (missingRequiredImages.length > 0) {
+      alert(
+        `Please upload images for all required attachments. ${missingRequiredImages.length} item(s) are missing required images.`
+      );
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -1652,7 +1671,7 @@ function DelegationDataPage() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
               <button
                 onClick={() => window.location.reload()}
-                className="flex-1 sm:flex-none sm:w-32 bg-white text-purple-700 border border-purple-200 py-2 px-4 rounded-md hover:bg-purple-50 hover:border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-200 text-sm font-medium flex items-center justify-center group shadow-sm"
+                className="hidden sm:flex sm:flex-none sm:w-32 bg-white text-purple-700 border border-purple-200 py-2 px-4 rounded-md hover:bg-purple-50 hover:border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-200 text-sm font-medium items-center justify-center group shadow-sm"
                 title="Hard Refresh"
               >
                 <RefreshCw className="h-4 w-4 mr-1 group-hover:animate-spin" />
