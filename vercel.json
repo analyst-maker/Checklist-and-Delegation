@@ -1,8 +1,14 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/daily-task-reminder",
+      "schedule": "0 5 * * *"
     }
   ],
   "build": {

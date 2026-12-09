@@ -776,6 +776,14 @@ export default function AdminDashboard() {
               return null;
           }
 
+          // Skip Checklist rows marked as Leave
+          if (dashboardType === "checklist") {
+            const leaveVal = String(getCellValue(row, 16) || "").trim().toLowerCase();
+            if (leaveVal.startsWith("leave")) {
+              return null;
+            }
+          }
+
           // Debug: Log task ID for first few rows
           if (rowIndex <= 5) {
             //console.log(`Row ${rowIndex + 1}: taskId="${taskId}" (type: ${typeof taskId})`);

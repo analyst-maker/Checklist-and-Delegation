@@ -111,6 +111,7 @@ export default function PendingReport() {
         .map((r) => {
           const name = (r["Name"] || "").trim()
           if (!name) return null
+          if (activeTab === "checklist" && String(r["Leave"] || "").trim().toLowerCase().startsWith("leave")) return null
 
           const isPending = isEmpty(r["Actual"])
           const startDateStr = r["Task Start Date"] || r["Task Start date"] || ""

@@ -27,6 +27,23 @@ import {
   DEFAULT_TASK_DONE_TEMPLATE
 } from '../../utils/whatsappService';
 
+const DEFAULT_DAILY_REMINDER_TEMPLATE = `🔔 DAILY TASK REMINDER
+
+🙋‍♂️ Dear: $(Name)
+🔑 Password: $(Password)
+
+📊 Task Summary:
+⏳ Pending: $(Pending)
+🗓️ Today’s Tasks: $(Today Tasks)
+📋 Director Delegation Pending: $(Director Delegation Pending)
+
+👉 https://checklist-and-delegation-lilac.vercel.app/login
+
+Please use the above link for all checklist submissions and complete today’s tasks on time.
+
+Best regards,
+🏢 Skyler World.`;
+
 const SQL_SETUP_SCRIPT = `-- ==============================================================================
 -- SUPABASE SQL SETUP FOR WHATSAPP SMS & LOGS (Maytapi & AiSensy Support)
 -- Run this in your Supabase SQL Editor (https://supabase.com/dashboard)
@@ -119,6 +136,17 @@ export default function WhatsappSmsSettings() {
   const [logStatusFilter, setLogStatusFilter] = useState('ALL'); // 'ALL' | 'Sent' | 'Failed'
   const [selectedLogForModal, setSelectedLogForModal] = useState(null);
 
+  // Daily Task Reminder State
+  const [dailyEnabled, setDailyEnabled] = useState(true);
+  const [dailyCampaignName, setDailyCampaignName] = useState('daily_task_reminder');
+  const [dailyTemplate, setDailyTemplate] = useState(DEFAULT_DAILY_REMINDER_TEMPLATE);
+  const [savingDaily, setSavingDaily] = useState(false);
+  const [dailySaveMsg, setDailySaveMsg] = useState('');
+  const [dailyLogs, setDailyLogs] = useState([]);
+  const [loadingDailyLogs, setLoadingDailyLogs] = useState(false);
+  const [sendingDailyNow, setSendingDailyNow] = useState(false);
+  const [dailySendResult, setDailySendResult] = useState(null);
+
   // Load initial config and logs
   useEffect(() => {
     const init = async () => {
@@ -136,6 +164,25 @@ export default function WhatsappSmsSettings() {
         });
         const logData = await getWhatsappLogs();
         setLogs(logData);
+
+        // Load daily_reminder setting & logs
+        const { data: dailyRow } = await supabase
+          .from('whatsapp_settings')
+          .select('*')
+          .eq('id', 'daily_reminder')
+          .maybeSingle();
+        if (dailyRow) {
+          setDailyEnabled(dailyRow.enabled !== undefined ? Boolean(dailyRow.enabled) : true);
+          setDailyCampaignName(dailyRow.product_id || 'daily_task_reminder');
+          setDailyTemplate(dailyRow.template || DEFAULT_DAILY_REMINDER_TEMPLATE);
+        }
+
+        const { data: dLogs } = await supabase
+          .from('daily_task_reminder_logs')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100);
+        if (Array.isArray(dLogs)) setDailyLogs(dLogs);
       } catch (err) {
         console.error('Error initializing WhatsApp settings:', err);
       } finally {
@@ -144,6 +191,60 @@ export default function WhatsappSmsSettings() {
     };
     init();
   }, []);
+
+  const handleSaveDailyReminder = async (e) => {
+    e.preventDefault();
+    setSavingDaily(true);
+    setDailySaveMsg('');
+    try {
+      const { error } = await supabase.from('whatsapp_settings').upsert(
+        {
+          id: 'daily_reminder',
+          product_id: (dailyCampaignName || 'daily_task_reminder').trim(),
+          enabled: Boolean(dailyEnabled),
+          template: dailyTemplate || DEFAULT_DAILY_REMINDER_TEMPLATE,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+      if (error) throw error;
+      setDailySaveMsg('Daily Task Reminder settings & template saved!');
+      setTimeout(() => setDailySaveMsg(''), 4000);
+    } catch (err) {
+      setDailySaveMsg(`Error: ${err.message || err}`);
+    } finally {
+      setSavingDaily(false);
+    }
+  };
+
+  const handleRefreshDailyLogs = async () => {
+    setLoadingDailyLogs(true);
+    try {
+      const { data: dLogs } = await supabase
+        .from('daily_task_reminder_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (Array.isArray(dLogs)) setDailyLogs(dLogs);
+    } finally {
+      setLoadingDailyLogs(false);
+    }
+  };
+
+  const handleSendDailyNow = async () => {
+    setSendingDailyNow(true);
+    setDailySendResult(null);
+    try {
+      const resp = await fetch('/api/cron/daily-task-reminder?force=true');
+      const json = await resp.json();
+      setDailySendResult(json);
+      await handleRefreshDailyLogs();
+    } catch (err) {
+      setDailySendResult({ ok: false, error: err.message || String(err) });
+    } finally {
+      setSendingDailyNow(false);
+    }
+  };
 
   const handleSaveConfig = async (e) => {
     if (e) e.preventDefault();
@@ -432,6 +533,18 @@ export default function WhatsappSmsSettings() {
               }`}>
                 {logs.length}
               </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('daily_reminder')}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === 'daily_reminder'
+                  ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/30 font-extrabold'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <Clock className="h-4 w-4" />
+              <span>Daily Task Reminder (10:30 AM)</span>
             </button>
           </div>
         </div>
@@ -1246,6 +1359,225 @@ export default function WhatsappSmsSettings() {
               </div>
             </div>
 
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TAB 3: DAILY TASK REMINDER (10:30 AM IST)                                 */}
+        {/* ========================================================================= */}
+        {activeTab === 'daily_reminder' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Left Column: Template & Campaign Config */}
+            <form
+              onSubmit={handleSaveDailyReminder}
+              className="lg:col-span-6 bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 md:p-8 space-y-5"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div>
+                  <h2 className="text-lg font-extrabold text-slate-800">
+                    Daily Task Reminder (10:30 AM IST)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Roz subah 10:30 AM ko sabhi active users ko Checklist + Director Delegation summary SMS jayega.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={dailyEnabled}
+                    onChange={(e) => setDailyEnabled(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span className="text-xs font-bold text-slate-700">
+                    {dailyEnabled ? 'Enabled' : 'Disabled'}
+                  </span>
+                </label>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  AiSensy Campaign Name (for Daily Reminder)
+                </label>
+                <input
+                  type="text"
+                  value={dailyCampaignName}
+                  onChange={(e) => setDailyCampaignName(e.target.value)}
+                  placeholder="daily_task_reminder"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+                <p className="text-[11px] text-slate-500">
+                  AiSensy templateParams order: <code className="bg-slate-100 px-1 rounded">1: Name</code>,{' '}
+                  <code className="bg-slate-100 px-1 rounded">2: Password</code>,{' '}
+                  <code className="bg-slate-100 px-1 rounded">3: Pending</code>,{' '}
+                  <code className="bg-slate-100 px-1 rounded">4: Today Tasks</code>,{' '}
+                  <code className="bg-slate-100 px-1 rounded">5: Director Delegation Pending</code>
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-slate-700">
+                    Daily Task Reminder Template
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setDailyTemplate(DEFAULT_DAILY_REMINDER_TEMPLATE)}
+                    className="text-xs font-semibold text-purple-600 hover:text-purple-800"
+                  >
+                    Reset Default
+                  </button>
+                </div>
+                <textarea
+                  rows={14}
+                  value={dailyTemplate}
+                  onChange={(e) => setDailyTemplate(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 p-3.5 text-xs font-mono text-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+                <p className="text-[11px] text-slate-500">
+                  Placeholders: <code>$(Name)</code>, <code>$(Password)</code>,{' '}
+                  <code>$(Pending)</code>, <code>$(Today Tasks)</code>, <code>$(Director Delegation Pending)</code>
+                </p>
+              </div>
+
+              {dailySaveMsg && (
+                <div
+                  className={`rounded-xl px-4 py-2.5 text-xs font-semibold ${
+                    dailySaveMsg.startsWith('Error')
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  }`}
+                >
+                  {dailySaveMsg}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  disabled={savingDaily}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-50 shadow-sm cursor-pointer"
+                >
+                  <Check className="h-4 w-4" />
+                  {savingDaily ? 'Saving...' : 'Save Daily Template'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSendDailyNow}
+                  disabled={sendingDailyNow}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 disabled:opacity-50 shadow-sm cursor-pointer"
+                >
+                  <Send className="h-4 w-4" />
+                  {sendingDailyNow ? 'Sending...' : 'Send Now (Manual)'}
+                </button>
+              </div>
+
+              {dailySendResult && (
+                <div
+                  className={`rounded-xl p-3 text-xs font-medium ${
+                    dailySendResult.ok
+                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                      : 'bg-rose-50 text-rose-800 border border-rose-200'
+                  }`}
+                >
+                  {dailySendResult.ok
+                    ? `Processed: ${dailySendResult.processed ?? 0} | Sent: ${dailySendResult.sent ?? 0} | Failed: ${dailySendResult.failed ?? 0}`
+                    : `Error: ${dailySendResult.error}`}
+                </div>
+              )}
+            </form>
+
+            {/* Right Column: Live Preview & Daily Logs */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6">
+                <h3 className="text-sm font-extrabold text-slate-800 mb-3">
+                  Live Message Preview
+                </h3>
+                <pre className="whitespace-pre-wrap rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 text-xs text-slate-800 font-sans leading-relaxed">
+                  {(dailyTemplate || DEFAULT_DAILY_REMINDER_TEMPLATE)
+                    .replace(/\$\(Name\)/g, 'Deepak Sahu')
+                    .replace(/\$\(Password\)/g, 'Deepak@2026')
+                    .replace(/\$\(Total Tasks\)/g, '30')
+                    .replace(/\$\(Pending\)/g, '2')
+                    .replace(/\$\(Today Tasks\)/g, '0')
+                    .replace(/\$\(Director Delegation Pending\)/g, '3')}
+                </pre>
+              </div>
+
+              <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-800">
+                      Daily Reminder Logs ({dailyLogs.length})
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Stored in <code>daily_task_reminder_logs</code> table
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRefreshDailyLogs}
+                    disabled={loadingDailyLogs}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${loadingDailyLogs ? 'animate-spin' : ''}`} />
+                    Refresh
+                  </button>
+                </div>
+                <div className="overflow-x-auto max-h-80 overflow-y-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="sticky top-0 bg-slate-50 border-b border-slate-200 text-[10px] font-extrabold text-slate-500 uppercase">
+                      <tr>
+                        <th className="py-2.5 px-3">Date</th>
+                        <th className="py-2.5 px-3">Recipient</th>
+                        <th className="py-2.5 px-3 text-center">Total</th>
+                        <th className="py-2.5 px-3 text-center">Pending</th>
+                        <th className="py-2.5 px-3 text-center">Today</th>
+                        <th className="py-2.5 px-3 text-center">Dir. Del.</th>
+                        <th className="py-2.5 px-3">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {dailyLogs.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-8 text-center text-slate-400 text-xs">
+                            No daily reminder logs yet.
+                          </td>
+                        </tr>
+                      ) : (
+                        dailyLogs.map((dl) => (
+                          <tr key={dl.id} className="hover:bg-slate-50">
+                            <td className="py-2 px-3 whitespace-nowrap">{dl.sent_date}</td>
+                            <td className="py-2 px-3 font-semibold text-slate-800 whitespace-nowrap">
+                              {dl.recipient_name}
+                            </td>
+                            <td className="py-2 px-3 text-center">{dl.total_tasks}</td>
+                            <td className="py-2 px-3 text-center font-semibold text-amber-700">
+                              {dl.checklist_pending}
+                            </td>
+                            <td className="py-2 px-3 text-center">{dl.checklist_today}</td>
+                            <td className="py-2 px-3 text-center font-semibold text-purple-700">
+                              {dl.director_delegation_pending}
+                            </td>
+                            <td className="py-2 px-3">
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  (dl.status || '').toLowerCase() === 'sent'
+                                    ? 'bg-emerald-100 text-emerald-700'
+                                    : 'bg-rose-100 text-rose-700'
+                                }`}
+                              >
+                                {dl.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 

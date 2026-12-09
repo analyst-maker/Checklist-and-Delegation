@@ -127,7 +127,7 @@ const getTaskStatus = (
 
 // Helper to check if status is "Leave"
 const isLeaveStatus = (leaveValue) => {
-  return !isEmpty(leaveValue) && leaveValue.toString().trim().toLowerCase() === "leave";
+  return !isEmpty(leaveValue) && leaveValue.toString().trim().toLowerCase().startsWith("leave");
 };
 
 const getStatusColor = (status) => {
@@ -470,6 +470,91 @@ function AccountDataPage() {
   const [selectedHistoryItems, setSelectedHistoryItems] = useState([])
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const memberDropdownRef = useRef(null);
+
+  // Admin Leave Modal states
+  const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [leavePerson, setLeavePerson] = useState("");
+  const [leaveFromDate, setLeaveFromDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [leaveToDate, setLeaveToDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [leaveReason, setLeaveReason] = useState("");
+  const [markingLeave, setMarkingLeave] = useState(false);
+  const [leaveModalMsg, setLeaveModalMsg] = useState(null);
+
+  const handleApplyLeave = async () => {
+    if (!leavePerson) {
+      setLeaveModalMsg({ type: "error", text: "Please select an employee." });
+      return;
+    }
+    if (!leaveFromDate || !leaveToDate) {
+      setLeaveModalMsg({ type: "error", text: "Please select From Date and To Date." });
+      return;
+    }
+    const fromD = new Date(`${leaveFromDate}T00:00:00`);
+    const toD = new Date(`${leaveToDate}T23:59:59`);
+    if (fromD > toD) {
+      setLeaveModalMsg({ type: "error", text: "From Date cannot be after To Date." });
+      return;
+    }
+
+    setMarkingLeave(true);
+    setLeaveModalMsg(null);
+    try {
+      const { data: rows, error: fetchErr } = await supabase
+        .from("Checklist")
+        .select('"Task ID", "Task Start Date", "Actual", "Leave"')
+        .ilike("Name", leavePerson.trim());
+
+      if (fetchErr) throw fetchErr;
+
+      const matchingIds = (rows || [])
+        .filter((r) => {
+          if (!isEmpty(r["Actual"])) return false;
+          const rawDate = r["Task Start Date"];
+          if (!rawDate) return false;
+          const parsed = parseDateFromDDMMYYYY(String(rawDate));
+          if (!parsed) return false;
+          return parsed >= fromD && parsed <= toD;
+        })
+        .map((r) => r["Task ID"])
+        .filter((id) => id !== null && id !== undefined);
+
+      if (matchingIds.length === 0) {
+        setLeaveModalMsg({
+          type: "error",
+          text: `No pending tasks found for ${leavePerson} between ${leaveFromDate} and ${leaveToDate}.`,
+        });
+        setMarkingLeave(false);
+        return;
+      }
+
+      const leaveVal = leaveReason.trim() ? `Leave - ${leaveReason.trim()}` : "Leave";
+      const { error: updateErr } = await supabase
+        .from("Checklist")
+        .update({ Leave: leaveVal })
+        .in("Task ID", matchingIds);
+
+      if (updateErr) throw updateErr;
+
+      setLeaveModalMsg({
+        type: "success",
+        text: `Leave marked for ${leavePerson} on ${matchingIds.length} task(s).`,
+      });
+      await fetchSheetData();
+      setTimeout(() => {
+        setShowLeaveModal(false);
+        setLeaveModalMsg(null);
+        setLeaveReason("");
+      }, 1200);
+    } catch (err) {
+      console.error("Error marking leave:", err);
+      setLeaveModalMsg({
+        type: "error",
+        text: err?.message || "Failed to mark leave. Make sure the Leave column exists in Checklist table.",
+      });
+    } finally {
+      setMarkingLeave(false);
+    }
+  };
   const [markingAsDone, setMarkingAsDone] = useState(false)
   const [confirmationModal, setConfirmationModal] = useState({
     isOpen: false,
@@ -2173,14 +2258,20 @@ function AccountDataPage() {
             {/* Task Actions (Tasks View) */}
             {!showHistory && (
               <>
-                {/* Leave Button */}
-                {/* <button
-                  onClick={handleLeave}
-                  disabled={isSubmitting}
-                  className="flex items-center justify-center py-2 px-4 bg-red-100 text-red-700 border border-red-200 rounded-lg hover:bg-red-200 transition-all duration-200 shadow-sm text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed min-w-[100px]"
-                >
-                  Leave
-                </button> */}
+                {/* Admin-only Mark Leave Button */}
+                {userRole === "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLeaveModalMsg(null);
+                      setShowLeaveModal(true);
+                    }}
+                    disabled={isSubmitting}
+                    className="flex items-center justify-center py-2 px-4 bg-amber-50 text-amber-700 border border-amber-300 rounded-lg hover:bg-amber-100 transition-all duration-200 shadow-sm text-xs sm:text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto"
+                  >
+                    Mark Leave
+                  </button>
+                )}
 
                 {/* Submit Button */}
                 <button
@@ -3055,6 +3146,113 @@ function AccountDataPage() {
                   <p className="text-xs text-slate-600 text-center">
                     💡 <span className="font-semibold">Tip:</span> Choose Excel for spreadsheets or PDF for reports and printing
                   </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Admin Mark Leave Modal */}
+          {showLeaveModal && userRole === "admin" && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+              <div className="bg-white rounded-xl shadow-xl border border-purple-200 w-full max-w-md p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                  <h3 className="text-lg font-semibold text-purple-800">Mark Employee Leave</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowLeaveModal(false)}
+                    className="text-gray-400 hover:text-gray-600 text-xl leading-none"
+                  >
+                    &times;
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Select Person
+                    </label>
+                    <select
+                      value={leavePerson}
+                      onChange={(e) => setLeavePerson(e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="">-- Select Employee --</option>
+                      {(membersList || []).map((member) => (
+                        <option key={member} value={member}>
+                          {member}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        From Date
+                      </label>
+                      <input
+                        type="date"
+                        value={leaveFromDate}
+                        onChange={(e) => setLeaveFromDate(e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1">
+                        To Date
+                      </label>
+                      <input
+                        type="date"
+                        value={leaveToDate}
+                        onChange={(e) => setLeaveToDate(e.target.value)}
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Reason (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={leaveReason}
+                      onChange={(e) => setLeaveReason(e.target.value)}
+                      placeholder="e.g. Sick Leave, Personal"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+
+                  {leaveModalMsg && (
+                    <div
+                      className={`rounded-lg px-3 py-2 text-xs font-medium ${
+                        leaveModalMsg.type === "success"
+                          ? "bg-green-50 text-green-700 border border-green-200"
+                          : "bg-red-50 text-red-700 border border-red-200"
+                      }`}
+                    >
+                      {leaveModalMsg.text}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowLeaveModal(false)}
+                    disabled={markingLeave}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleApplyLeave}
+                    disabled={markingLeave}
+                    className="px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50"
+                  >
+                    {markingLeave ? "Saving..." : "Mark Leave"}
+                  </button>
                 </div>
               </div>
             </div>
