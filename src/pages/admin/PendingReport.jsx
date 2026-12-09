@@ -375,16 +375,16 @@ export default function PendingReport() {
         {/* Header */}
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-purple-700 leading-tight">
+            <h1 className="text-lg sm:text-xl font-bold tracking-tight text-purple-700 leading-tight">
               Pending Report
             </h1>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <p className="hidden sm:block text-sm text-slate-500 mt-0.5">
               Doer-wise pending tasks. Click a name to see the task list, or download it as PDF.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-xl bg-slate-100 p-1">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="flex rounded-xl bg-slate-100 p-0.5 sm:p-1">
               {["checklist", "delegation"].map((key) => (
                 <button
                   key={key}
@@ -392,7 +392,7 @@ export default function PendingReport() {
                     setSource(key)
                     setExpandedDoer(null)
                   }}
-                  className={`px-4 py-2 text-sm font-semibold rounded-lg transition-all ${source === key
+                  className={`px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all ${source === key
                     ? "bg-slate-800 text-white shadow-sm"
                     : "text-slate-600 hover:bg-white/70"
                     }`}
@@ -414,25 +414,27 @@ export default function PendingReport() {
             <button
               onClick={downloadAllPdf}
               disabled={loading || doers.length === 0}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 text-white text-sm font-semibold hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+              className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-purple-600 text-white text-xs sm:text-sm font-semibold hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
             >
-              <Download className="h-4 w-4" />
-              Download All (PDF)
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Download All (PDF)</span>
             </button>
 
             <button
               onClick={downloadAllExcel}
               disabled={loading || doers.length === 0}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+              className="flex items-center gap-1 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
             >
-              <Download className="h-4 w-4" />
-              Download All (Excel)
+              <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">Excel</span>
+              <span className="hidden sm:inline">Download All (Excel)</span>
             </button>
           </div>
         </div>
 
         {/* Summary */}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 sm:grid-cols-3">
           {[
             {
               label: "Doers with Pending",
@@ -453,41 +455,41 @@ export default function PendingReport() {
               text: "text-amber-600",
             },
           ].map(({ label, value, hint, Icon, theme, orb, text }) => (
-            <div key={label} className={`card-3d-wrapper ${theme}`} style={{ padding: "0.6rem 1rem" }}>
-              <div className="flex flex-row items-center justify-between pb-1">
-                <h3 className={`text-xs font-bold tracking-wider uppercase ${text}`}>
+            <div key={label} className={`card-3d-wrapper ${theme} !rounded-2xl sm:!rounded-[20px] !px-3 !py-2.5 sm:!py-2.5 sm:!px-4`}>
+              <div className="flex flex-row items-center justify-between pb-0.5 sm:pb-1 gap-1">
+                <h3 className={`text-[10px] sm:text-xs font-extrabold tracking-tight sm:tracking-wider uppercase truncate ${text}`}>
                   {label}
                 </h3>
-                <div className={`crystal-orb-3d ${orb}`} style={{ width: "36px", height: "36px" }}>
-                  <Icon className="h-4 w-4" />
+                <div className={`crystal-orb-3d ${orb} !w-6 !h-6 sm:!w-9 sm:!h-9 shrink-0`}>
+                  <Icon className="h-3 w-3 sm:h-4 sm:w-4" />
                 </div>
               </div>
               <div>
-                <div className="text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
+                <div className="text-lg sm:text-2xl font-extrabold text-slate-800 number-3d-text leading-tight">
                   {loading ? (
-                    <span className="text-base font-semibold text-slate-400 animate-pulse">
+                    <span className="text-xs sm:text-base font-semibold text-slate-400 animate-pulse">
                       Loading…
                     </span>
                   ) : (
                     value
                   )}
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5 font-medium">{hint}</p>
+                <p className="hidden sm:block text-xs text-slate-400 mt-0.5 font-medium">{hint}</p>
               </div>
             </div>
           ))}
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center rounded-2xl bg-white/70 border border-white/80 shadow-sm p-3 backdrop-blur">
-          <div className="relative flex-1 min-w-[180px]">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-purple-400" />
+        <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-row lg:items-center rounded-2xl bg-white/70 border border-white/80 shadow-sm p-2.5 sm:p-3 backdrop-blur">
+          <div className="relative col-span-2 lg:flex-1 lg:min-w-[180px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-purple-400" />
             <input
               type="text"
               placeholder="Search doer, task ID or description..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border-2 border-slate-200 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all shadow-sm"
+              className="w-full pl-9 sm:pl-10 pr-3 sm:pr-4 py-2 sm:py-2.5 rounded-xl bg-white border-2 border-slate-200 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all shadow-sm"
             />
           </div>
 
@@ -495,7 +497,7 @@ export default function PendingReport() {
           <select
             value={personFilter}
             onChange={(e) => setPersonFilter(e.target.value)}
-            className="rounded-xl bg-white border-2 border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 min-w-[150px] focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-all shadow-sm"
+            className={`${source === "checklist" ? "col-span-1" : "col-span-2"} lg:w-auto rounded-xl bg-white border-2 border-slate-200 px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-700 lg:min-w-[150px] focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-all shadow-sm`}
           >
             <option value="">All Persons</option>
             {personOptions.map((name) => (
@@ -503,8 +505,21 @@ export default function PendingReport() {
             ))}
           </select>
 
+          {source === "checklist" && (
+            <select
+              value={workTypeFilter}
+              onChange={(e) => setWorkTypeFilter(e.target.value)}
+              className="col-span-1 lg:order-4 lg:w-auto rounded-xl bg-white border-2 border-slate-200 px-2.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-700 lg:min-w-[150px] focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-all shadow-sm"
+            >
+              <option value="">All Work Types</option>
+              <option value="Task">Task</option>
+              <option value="Meeting">Meeting</option>
+              <option value="Report">Report</option>
+            </select>
+          )}
+
           {/* Date Range Filter */}
-          <div className="grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 rounded-xl bg-white border-2 border-slate-200 px-3 py-1.5 shadow-sm">
+          <div className="col-span-2 lg:order-3 grid grid-cols-[1fr_auto_1fr] sm:flex items-center gap-1.5 sm:gap-2 rounded-xl bg-white border-2 border-slate-200 px-2.5 sm:px-3 py-1.5 shadow-sm">
             <input
               type="date"
               value={startDate}
@@ -521,19 +536,6 @@ export default function PendingReport() {
               className="w-full min-w-0 text-xs sm:text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer"
             />
           </div>
-
-          {source === "checklist" && (
-            <select
-              value={workTypeFilter}
-              onChange={(e) => setWorkTypeFilter(e.target.value)}
-              className="rounded-xl bg-white border-2 border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 min-w-[150px] focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 cursor-pointer transition-all shadow-sm"
-            >
-              <option value="">All Work Types</option>
-              <option value="Task">Task</option>
-              <option value="Meeting">Meeting</option>
-              <option value="Report">Report</option>
-            </select>
-          )}
 
           {(searchTerm || personFilter || startDate || endDate || workTypeFilter) && (
             <button
@@ -672,16 +674,16 @@ export default function PendingReport() {
                   </div>
 
                   {isOpen && (
-                    <div className="border-t border-slate-200/70 px-5 py-4 overflow-auto max-h-[420px]" style={{ background: "rgba(248,250,252,0.75)" }}>
-                      <table className="min-w-full">
-                        <thead className="sticky top-0 z-10">
+                    <div className="border-t border-slate-200/70 px-4 sm:px-5 pb-4 pt-0 overflow-auto max-h-[420px]" style={{ background: "#f8fafc" }}>
+                      <table className="min-w-full border-collapse">
+                        <thead className="sticky top-0 z-20 bg-[#f8fafc] shadow-[0_1px_0_0_rgba(226,232,240,0.9)]">
                           <tr className="text-left text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">
-                            <th className="pb-2.5 pr-4 bg-[#f6f8fb]">Task ID</th>
-                            <th className="pb-2.5 pr-4 bg-[#f6f8fb]">Task Description</th>
-                            {source === "checklist" && <th className="pb-2.5 pr-4 bg-[#f6f8fb]">Work Type</th>}
-                            <th className="pb-2.5 pr-4 bg-[#f6f8fb]">Start Date</th>
-                            <th className="pb-2.5 pr-4 bg-[#f6f8fb]">Freq</th>
-                            <th className="pb-2.5 pr-4 bg-[#f6f8fb]">Status</th>
+                            <th className="pt-3 pb-2.5 pr-4 bg-[#f8fafc]">Task ID</th>
+                            <th className="pt-3 pb-2.5 pr-4 bg-[#f8fafc]">Task Description</th>
+                            {source === "checklist" && <th className="pt-3 pb-2.5 pr-4 bg-[#f8fafc]">Work Type</th>}
+                            <th className="pt-3 pb-2.5 pr-4 bg-[#f8fafc]">Start Date</th>
+                            <th className="pt-3 pb-2.5 pr-4 bg-[#f8fafc]">Freq</th>
+                            <th className="pt-3 pb-2.5 pr-4 bg-[#f8fafc]">Status</th>
                           </tr>
                         </thead>
                         <tbody>

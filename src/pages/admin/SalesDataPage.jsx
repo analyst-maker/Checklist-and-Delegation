@@ -2223,8 +2223,8 @@ function AccountDataPage() {
         </div>
 
         {/* Quick Work Type Radio Filter */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 bg-white/80 backdrop-blur-sm border border-purple-100 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 shadow-sm">
-          <span className="text-xs font-semibold text-purple-700 mr-1">Work Type:</span>
+        <div className="flex flex-nowrap items-center gap-1 sm:gap-2 overflow-x-auto bg-white/80 backdrop-blur-sm border border-purple-100 rounded-xl px-2.5 sm:px-4 py-1.5 sm:py-2.5 shadow-sm">
+          <span className="text-[11px] sm:text-xs font-semibold text-purple-700 mr-0.5 sm:mr-1 shrink-0 whitespace-nowrap">Work Type:</span>
           {[
             { value: "", label: "All" },
             { value: "Task", label: "Task" },
@@ -2233,7 +2233,7 @@ function AccountDataPage() {
           ].map((opt) => (
             <label
               key={opt.label}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer border transition-colors ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium cursor-pointer border transition-colors shrink-0 whitespace-nowrap ${
                 workTypeFilter === opt.value
                   ? "bg-purple-600 text-white border-purple-600 shadow-sm"
                   : "bg-white text-gray-700 border-purple-200 hover:bg-purple-50"
@@ -2248,7 +2248,7 @@ function AccountDataPage() {
                 className="sr-only"
               />
               <span
-                className={`w-2.5 h-2.5 rounded-full border ${
+                className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full border shrink-0 ${
                   workTypeFilter === opt.value
                     ? "border-white bg-white"
                     : "border-purple-400"
